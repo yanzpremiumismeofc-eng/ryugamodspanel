@@ -58,7 +58,8 @@
 
     <nav class="nav-tabs">
       <button type="button" class="nav-btn active" data-view="licensesView">Lisensi Key</button>
-      <button type="button" class="nav-btn hidden" id="membersNavBtn" data-view="membersView">Kelola Member & Credit</button>
+      <button type="button" class="nav-btn hidden" id="membersNavBtn" data-view="membersView">Kelola Member</button>
+      <button type="button" class="nav-btn hidden" id="logsNavBtn" data-view="logsView">Audit Log</button>
     </nav>
 
     <!-- VIEW: LICENSES -->
@@ -90,11 +91,12 @@
 
         <div class="form-row">
           <input type="text" id="noteInput" placeholder="Catatan opsional (misal: nama pengguna / device)" maxlength="60" />
+          <input type="number" id="bulkCountInput" class="bulk-input hidden" min="1" max="20" value="1" title="Jumlah key (Admin bulk)" />
           <button type="button" id="generateBtn" class="btn-primary">+ Generate Key</button>
         </div>
 
         <div class="result-box hidden" id="resultBox">
-          <div class="result-label">Lisensi RyugaXMods berhasil dibuat</div>
+          <div class="result-label">Lisensi berhasil dibuat</div>
           <div class="result-key-row">
             <code id="generatedKey">-</code>
             <button type="button" id="copyResultBtn" class="btn-ghost">Salin</button>
@@ -107,7 +109,8 @@
         <div class="list-header">
           <h2 id="listTitle">Daftar Lisensi</h2>
           <div class="list-actions">
-            <input type="search" id="searchInput" placeholder="Cari key, catatan, atau email..." />
+            <input type="search" id="searchInput" placeholder="Cari key, catatan, device, email..." />
+            <button type="button" id="exportCsvBtn" class="btn-ghost hidden">Export CSV</button>
             <button type="button" id="refreshBtn" class="btn-ghost">Refresh</button>
           </div>
         </div>
@@ -120,6 +123,10 @@
           <div class="stat-pill">
             <span class="stat-val" id="statActive">0</span>
             <span class="stat-lbl">Aktif</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-val" id="statRevoked">0</span>
+            <span class="stat-lbl">Revoked</span>
           </div>
           <div class="stat-pill">
             <span class="stat-val" id="statExpired">0</span>
@@ -135,13 +142,14 @@
                 <th class="admin-col hidden">Pemilik</th>
                 <th>Durasi</th>
                 <th>Status</th>
+                <th>Device</th>
                 <th>Berakhir</th>
                 <th>Catatan</th>
                 <th>Aksi</th>
               </tr>
             </thead>
             <tbody id="licenseTableBody">
-              <tr><td colspan="7" class="empty-cell">Memuat data...</td></tr>
+              <tr><td colspan="8" class="empty-cell">Memuat data...</td></tr>
             </tbody>
           </table>
         </div>
@@ -166,7 +174,7 @@
                 <th>Email</th>
                 <th>Role</th>
                 <th>Saldo Credit</th>
-                <th>Tambah / Kurang Credit</th>
+                <th>Aksi Admin</th>
               </tr>
             </thead>
             <tbody id="memberTableBody">
@@ -176,7 +184,51 @@
         </div>
       </section>
     </div>
+
+    <!-- VIEW: ADMIN AUDIT LOG -->
+    <div id="logsView" class="view-stack hidden">
+      <section class="glass-card list-section">
+        <div class="list-header">
+          <h2>Audit Log Aktivitas</h2>
+          <button type="button" id="refreshLogsBtn" class="btn-ghost">Refresh</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Pelaku</th>
+                <th>Aksi</th>
+                <th>Target</th>
+                <th>Detail</th>
+              </tr>
+            </thead>
+            <tbody id="logsTableBody">
+              <tr><td colspan="5" class="empty-cell">Memuat log...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </main>
+
+  <!-- MODAL EXTEND KEY -->
+  <div id="extendModal" class="modal hidden">
+    <div class="glass-card modal-card">
+      <h3>Extend Lisensi</h3>
+      <p class="subtitle" id="extendKeyText">-</p>
+      <div class="duration-grid" style="margin-top: 14px;">
+        <button type="button" class="btn-ghost extend-opt" data-days="1">+1 Hari</button>
+        <button type="button" class="btn-ghost extend-opt" data-days="3">+3 Hari</button>
+        <button type="button" class="btn-ghost extend-opt" data-days="7">+7 Hari</button>
+        <button type="button" class="btn-ghost extend-opt" data-days="30">+30 Hari</button>
+      </div>
+      <div style="margin-top: 14px; text-align: right;">
+        <button type="button" id="closeExtendBtn" class="btn-danger">Tutup</button>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast hidden"></div>
   <script src="app.js"></script>
