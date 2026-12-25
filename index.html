@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RyugaXMods — License Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+
+  <!-- AUTH SCREEN -->
+  <section id="authSection" class="auth-wrap">
+    <div class="glass-card auth-card">
+      <div class="brand center-brand">
+        <div class="brand-mark">RX</div>
+        <div>
+          <h1>RyugaXMods</h1>
+          <p class="subtitle">License Panel — Admin & Member</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="tab-btn active" data-auth="login">Masuk</button>
+        <button type="button" class="tab-btn" data-auth="register">Daftar Member</button>
+      </div>
+
+      <form id="authForm" class="auth-form">
+        <input type="email" id="authEmail" placeholder="Email" required />
+        <input type="password" id="authPassword" placeholder="Password (min. 6 karakter)" minlength="6" required />
+        <button type="submit" id="authSubmitBtn" class="btn-primary full">Masuk</button>
+      </form>
+      <p id="authMsg" class="auth-msg"></p>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <main id="appSection" class="container hidden">
+    <header class="glass-card header">
+      <div class="brand">
+        <div class="brand-mark">RX</div>
+        <div>
+          <h1>RyugaXMods</h1>
+          <p class="subtitle" id="userEmailText">-</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <span class="role-badge" id="roleBadge">MEMBER</span>
+        <span class="credit-pill" id="creditPill">0 Credit</span>
+        <button type="button" id="logoutBtn" class="btn-ghost">Keluar</button>
+      </div>
+    </header>
+
+    <nav class="nav-tabs">
+      <button type="button" class="nav-btn active" data-view="licensesView">Lisensi Key</button>
+      <button type="button" class="nav-btn hidden" id="membersNavBtn" data-view="membersView">Kelola Member & Credit</button>
+    </nav>
+
+    <!-- VIEW: LICENSES -->
+    <div id="licensesView" class="view-stack">
+      <section class="glass-card generator">
+        <div class="gen-head">
+          <h2>Generate Lisensi RyugaXMods</h2>
+          <span class="cost-hint" id="costHint">Biaya: 1 Credit</span>
+        </div>
+
+        <div class="duration-grid" role="radiogroup" aria-label="Pilih durasi">
+          <button type="button" class="dur-btn active" data-days="1">
+            <span>1 Hari</span>
+            <small class="dur-cost" data-cost="1">1 Credit</small>
+          </button>
+          <button type="button" class="dur-btn" data-days="3">
+            <span>3 Hari</span>
+            <small class="dur-cost" data-cost="2">2 Credit</small>
+          </button>
+          <button type="button" class="dur-btn" data-days="7">
+            <span>7 Hari</span>
+            <small class="dur-cost" data-cost="5">5 Credit</small>
+          </button>
+          <button type="button" class="dur-btn" data-days="30">
+            <span>30 Hari</span>
+            <small class="dur-cost" data-cost="15">15 Credit</small>
+          </button>
+        </div>
+
+        <div class="form-row">
+          <input type="text" id="noteInput" placeholder="Catatan opsional (misal: nama pengguna / device)" maxlength="60" />
+          <button type="button" id="generateBtn" class="btn-primary">+ Generate Key</button>
+        </div>
+
+        <div class="result-box hidden" id="resultBox">
+          <div class="result-label">Lisensi RyugaXMods berhasil dibuat</div>
+          <div class="result-key-row">
+            <code id="generatedKey">-</code>
+            <button type="button" id="copyResultBtn" class="btn-ghost">Salin</button>
+          </div>
+          <div class="result-meta" id="resultMeta">-</div>
+        </div>
+      </section>
+
+      <section class="glass-card list-section">
+        <div class="list-header">
+          <h2 id="listTitle">Daftar Lisensi</h2>
+          <div class="list-actions">
+            <input type="search" id="searchInput" placeholder="Cari key, catatan, atau email..." />
+            <button type="button" id="refreshBtn" class="btn-ghost">Refresh</button>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-pill">
+            <span class="stat-val" id="statTotal">0</span>
+            <span class="stat-lbl">Total</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-val" id="statActive">0</span>
+            <span class="stat-lbl">Aktif</span>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-val" id="statExpired">0</span>
+            <span class="stat-lbl">Kedaluwarsa</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>License Key</th>
+                <th class="admin-col hidden">Pemilik</th>
+                <th>Durasi</th>
+                <th>Status</th>
+                <th>Berakhir</th>
+                <th>Catatan</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="licenseTableBody">
+              <tr><td colspan="7" class="empty-cell">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- VIEW: ADMIN MEMBERS -->
+    <div id="membersView" class="view-stack hidden">
+      <section class="glass-card list-section">
+        <div class="list-header">
+          <h2>Kelola Member & Credit</h2>
+          <div class="list-actions">
+            <input type="search" id="memberSearchInput" placeholder="Cari email member..." />
+            <button type="button" id="refreshMembersBtn" class="btn-ghost">Refresh</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Saldo Credit</th>
+                <th>Tambah / Kurang Credit</th>
+              </tr>
+            </thead>
+            <tbody id="memberTableBody">
+              <tr><td colspan="4" class="empty-cell">Memuat daftar member...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="app.js"></script>
+</body>
+</html>
