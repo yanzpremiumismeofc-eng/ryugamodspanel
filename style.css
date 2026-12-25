@@ -288,3 +288,25 @@ td code { font-size: 0.82rem; }
   .duration-grid { grid-template-columns: repeat(2, 1fr); }
   .btn-primary { width: 100%; }
 }
+
+.bulk-input { width: 78px !important; min-width: 78px !important; flex: initial !important; text-align: center; }
+.badge-revoked { background: rgba(251, 191, 36, 0.16); color: #fde68a; }
+.btn-warn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fde68a;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(3, 7, 18, 0.72);
+  display: grid;
+  place-items: center;
+  z-index: 60;
+  padding: 16px;
+}
+.modal-card { width: 100%; max-width: 400px; }
