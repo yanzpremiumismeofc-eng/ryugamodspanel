@@ -1,7 +1,7 @@
 // === KONFIGURASI SUPABASE ===
 // Masukkan kredensial dari Supabase Dashboard -> Settings -> API
-const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const SUPABASE_URL = 'https://kelrbyovlfpjfttvprah.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Xa95zqT7d6ZleMHC1W9qxA_XsiybHmV';
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
