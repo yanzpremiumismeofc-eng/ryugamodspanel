@@ -1,16 +1,18 @@
 (() => {
   "use strict";
 
-  const CFG = window.RYUGA_CONFIG || {};
-  const isConfigured =
-    CFG.SUPABASE_URL &&
-    CFG.SUPABASE_ANON_KEY &&
-    !CFG.SUPABASE_URL.includes("https://kelrbyovlfpjfttvprah.supabase.co") &&
-    !CFG.SUPABASE_ANON_KEY.includes("sb_publishable_Xa95zqT7d6ZleMHC1W9qxA_XsiybHmV");
+const CFG = window.RYUGA_CONFIG || {};
+const supaUrl = String(CFG.SUPABASE_URL || "").trim();
+const supaKey = String(CFG.SUPABASE_ANON_KEY || "").trim();
+const isConfigured =
+  supaUrl.startsWith("https://") &&
+  supaKey.length > 0 &&
+  !supaUrl.includes("YOUR_SUPABASE_URL") &&
+  !supaKey.includes("YOUR_SUPABASE_ANON_KEY");
 
-  const sb = isConfigured
-    ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY)
-    : null;
+const sb = isConfigured
+  ? window.supabase.createClient(supaUrl, supaKey)
+  : null;
 
   const state = {
     user: null,
