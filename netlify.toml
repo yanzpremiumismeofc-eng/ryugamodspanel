@@ -3,10 +3,9 @@
   functions = "netlify/functions"
 
 [[redirects]]
-  from = "/api/verify/*"
-  to = "/.netlify/functions/verify?app=:splat"
+  from = "/api/verify"
+  to = "/.netlify/functions/verify"
   status = 200
-  force = true
 
 [[headers]]
   for = "/*"
@@ -16,16 +15,16 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
 
 [[headers]]
-  for = "/config.js"
+  for = "/*.html"
   [headers.values]
-    Cache-Control = "no-store, max-age=0"
+    Cache-Control = "no-cache, no-store, must-revalidate"
 
 [[headers]]
-  for = "/app.js"
+  for = "/*.js"
   [headers.values]
     Cache-Control = "no-cache, must-revalidate"
 
 [[headers]]
-  for = "/style.css"
+  for = "/*.css"
   [headers.values]
     Cache-Control = "no-cache, must-revalidate"
