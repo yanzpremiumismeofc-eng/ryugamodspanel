@@ -8,10 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=3.0.0" />
+  <link rel="stylesheet" href="/style.css?v=3.0.2" />
 </head>
 <body>
-  <!-- Ambient luxury glow layers (lightweight GPU radial gradients) -->
+  <!-- Ambient luxury glow layers -->
   <div class="ambient-bg" aria-hidden="true">
     <span class="orb orb-gold"></span>
     <span class="orb orb-platinum"></span>
@@ -92,7 +92,7 @@
   <div id="app-view" class="app-shell hidden">
     <div id="sidebar-overlay" class="sidebar-overlay hidden"></div>
 
-    <!-- Collapsible Glass Sidebar (No Logo) -->
+    <!-- Collapsible Glass Sidebar (Tanpa Logo) -->
     <aside id="sidebar" class="sidebar glass-panel">
       <div class="sidebar-head">
         <div class="wordmark-wrap">
@@ -364,7 +364,6 @@
           </div>
 
           <div id="ctrl-workspace" class="hidden">
-            <!-- Selected Key Spec Card -->
             <div class="glass-panel card spec-banner">
               <div class="spec-top">
                 <div>
@@ -399,9 +398,7 @@
               </div>
             </div>
 
-            <!-- Action Panels: Extend + Revoke/Restore + HWID -->
             <div class="grid-2">
-              <!-- Extend Panel -->
               <div class="glass-panel card form-stack">
                 <div class="card-head">
                   <div>
@@ -432,7 +429,6 @@
                 <button type="button" id="ctrl-extend-btn" class="btn btn-gold btn-block">Perpanjang License Key</button>
               </div>
 
-              <!-- Revoke / Restore / HWID Panel -->
               <div class="glass-panel card form-stack">
                 <div class="card-head">
                   <div>
@@ -727,8 +723,67 @@
 
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
+  <!-- Script Loader: sinkron, berurutan, dengan cache-busting & fallback -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js?v=3.0.0"></script>
-  <script src="app.js?v=3.0.0"></script>
+  <script src="/config.js?v=3.0.2" onerror="window.__RYUGA_CONFIG_ERR=true;"></script>
+  <script>
+    (function () {
+      // Fallback otomatis jika /config.js gagal termuat atau masih placeholder.
+      // Ganti kedua nilai placeholder di bawah HANYA dengan Project URL & Publishable/Anon Key (bukan service_role).
+      var INLINE_FALLBACK = {
+        APP_NAME: "RYUGAXMODS",
+        APP_TAGLINE: "License Authority Console",
+        VERSION: "3.0.2",
+        SUPABASE_URL: "YOUR_SUPABASE_URL",
+        SUPABASE_ANON_KEY: "YOUR_SUPABASE_ANON_KEY"
+      };
+
+      function isValidCfg(cfg) {
+        return Boolean(
+          cfg &&
+          cfg.SUPABASE_URL &&
+          cfg.SUPABASE_ANON_KEY &&
+          String(cfg.SUPABASE_URL).indexOf("YOUR_SUPABASE_URL") === -1 &&
+          String(cfg.SUPABASE_ANON_KEY).indexOf("YOUR_SUPABASE_ANON_KEY") === -1
+        );
+      }
+
+      if (!isValidCfg(window.RYUGA_CONFIG)) {
+        window.RYUGA_CONFIG = INLINE_FALLBACK;
+      }
+
+      if (window.__RYUGA_CONFIG_ERR) {
+        console.warn("[RYUGAXMODS] /config.js gagal dimuat; beralih ke INLINE_FALLBACK di index.html.");
+      }
+    })();
+  </script>
+  <script src="/app.js?v=3.0.2"></script>
+  <script>
+    (function () {
+      var fb = document.getElementById("auth-feedback");
+      if (!fb) return;
+
+      var cfg = window.RYUGA_CONFIG || {};
+      var hasPlaceholder =
+        !cfg.SUPABASE_URL ||
+        !cfg.SUPABASE_ANON_KEY ||
+        String(cfg.SUPABASE_URL).indexOf("YOUR_SUPABASE_URL") !== -1 ||
+        String(cfg.SUPABASE_ANON_KEY).indexOf("YOUR_SUPABASE_ANON_KEY") !== -1;
+
+      if (!window.supabase) {
+        fb.textContent = "Library Supabase JS (CDN) gagal dimuat. Periksa koneksi internet atau matikan ad-blocker.";
+        fb.className = "feedback feedback-error";
+        fb.classList.remove("hidden");
+      } else if (window.__RYUGA_CONFIG_ERR && hasPlaceholder) {
+        fb.textContent = "File /config.js gagal dimuat dan INLINE_FALLBACK masih berisi placeholder. Isi SUPABASE_URL dan SUPABASE_ANON_KEY di index.html.";
+        fb.className = "feedback feedback-error";
+        fb.classList.remove("hidden");
+      } else if (hasPlaceholder) {
+        fb.textContent = "SUPABASE_URL atau SUPABASE_ANON_KEY masih berisi placeholder. Periksa /config.js atau isi INLINE_FALLBACK di index.html.";
+        fb.className = "feedback feedback-error";
+        fb.classList.remove("hidden");
+      }
+    })();
+  </script>
 </body>
 </html>
