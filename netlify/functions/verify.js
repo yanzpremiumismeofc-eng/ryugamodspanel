@@ -1,93 +1,110 @@
-// Netlify Serverless Proxy: /api/verify/<app_slug>
-// Sembunyikan apikey Supabase dari aplikasi client.
-// Wajib set Environment Variables di Netlify:
-//   SUPABASE_URL      = URL project Supabase
-//   SUPABASE_ANON_KEY = Publishable / Anon key Supabase (BUKAN service_role)
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Content-Type': 'application/json'
+};
 
 exports.handler = async (event) => {
-  const headers = {
-    "Content-Type": "application/json",
-    "Access-Control-Allow-Origin": "*",
-    "Access-Control-Allow-Headers": "Content-Type",
-    "Access-Control-Allow-Methods": "POST, OPTIONS"
-  };
-
-  if (event.httpMethod === "OPTIONS") {
-    return { statusCode: 204, headers, body: "" };
-  }
-  if (event.httpMethod !== "POST") {
-    return {
-      statusCode: 405,
-      headers,
-      body: JSON.stringify({
-        valid: false,
-        code: "METHOD_NOT_ALLOWED",
-        message: "Gunakan metode POST."
-      })
-    };
+  if (event.httpMethod === 'OPTIONS') {
+    return { statusCode: 204, headers: CORS_HEADERS, body: '' };
   }
 
-  const supaUrl = String(process.env.SUPABASE_URL || "").trim().replace(/\/+$/, "");
-  const supaKey = String(process.env.SUPABASE_ANON_KEY || "").trim();
-  if (!supaUrl || !supaKey) {
+  const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || '';
+
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     return {
       statusCode: 500,
-      headers,
+      headers: CORS_HEADERS,
       body: JSON.stringify({
         valid: false,
-        code: "SERVER_MISCONFIGURED",
-        message: "SUPABASE_URL / SUPABASE_ANON_KEY belum diset di Netlify Environment Variables."
+        code: 'CONFIG_ERROR',
+        message: 'SUPABASE_URL / SUPABASE_ANON_KEY belum diatur di Environment Variables Netlify.'
       })
     };
   }
 
-  try {
-    const body = JSON.parse(event.body || "{}");
-    const appSlug = String(
-      event.queryStringParameters?.app || body.app || body.app_slug || ""
-    ).trim().toLowerCase();
-    const licenseKey = String(body.key || body.license_key || "").trim();
-    const hwid = body.hwid ? String(body.hwid).trim() : null;
+  let app = '';
+  let key = '';
+  let hwid = null;
 
-    if (!appSlug || !licenseKey) {
+  try {
+    if (event.httpMethod === 'POST') {
+      const body = JSON.parse(event.body || '{}');
+      app = String(body.app || body.slug || body.p_app_slug || '').trim();
+      key = String(body.key || body.license_key || body.p_license_key || '').trim();
+      hwid = body.hwid || body.p_hwid || null;
+    } else if (event.httpMethod === 'GET') {
+      const qs = event.queryStringParameters || {};
+      app = String(qs.app || qs.slug || '').trim();
+      key = String(qs.key || qs.license_key || '').trim();
+      hwid = qs.hwid || null;
+    } else {
       return {
-        statusCode: 400,
-        headers,
+        statusCode: 405,
+        headers: CORS_HEADERS,
+        body: JSON.stringify({ valid: false, code: 'METHOD_NOT_ALLOWED', message: 'Gunakan GET atau POST.' })
+      };
+    }
+  } catch {
+    return {
+      statusCode: 400,
+      headers: CORS_HEADERS,
+      body: JSON.stringify({ valid: false, code: 'BAD_JSON', message: 'Format JSON tidak valid.' })
+    };
+  }
+
+  if (!key) {
+    return {
+      statusCode: 400,
+      headers: CORS_HEADERS,
+      body: JSON.stringify({ valid: false, code: 'MISSING_KEY', message: 'Parameter key wajib diisi.' })
+    };
+  }
+
+  const rpcName = app ? 'verify_app_license' : 'verify_license';
+  const payload = app
+    ? { p_app_slug: app, p_license_key: key, p_hwid: hwid ? String(hwid).trim() : null }
+    : { p_license_key: key, p_hwid: hwid ? String(hwid).trim() : null };
+
+  try {
+    const resp = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${rpcName}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      },
+      body: JSON.stringify(payload)
+    });
+
+    const data = await resp.json();
+    if (!resp.ok) {
+      return {
+        statusCode: resp.status,
+        headers: CORS_HEADERS,
         body: JSON.stringify({
           valid: false,
-          code: "INVALID_INPUT",
-          message: "Parameter app dan key wajib diisi."
+          code: 'RPC_ERROR',
+          message: data?.message || 'Gagal memanggil verifikasi lisensi.'
         })
       };
     }
 
-    const res = await fetch(`${supaUrl}/rest/v1/rpc/verify_app_license`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: supaKey
-      },
-      body: JSON.stringify({
-        p_app_slug: appSlug,
-        p_license_key: licenseKey,
-        p_hwid: hwid
-      })
-    });
-
-    const data = await res.json();
     return {
-      statusCode: res.ok ? 200 : res.status,
-      headers,
+      statusCode: 200,
+      headers: CORS_HEADERS,
       body: JSON.stringify(data)
     };
-  } catch {
+  } catch (err) {
     return {
-      statusCode: 500,
-      headers,
+      statusCode: 502,
+      headers: CORS_HEADERS,
       body: JSON.stringify({
         valid: false,
-        code: "SERVER_ERROR",
-        message: "Terjadi gangguan pada endpoint verifikasi."
+        code: 'UPSTREAM_ERROR',
+        message: err?.message || 'Tidak dapat menghubungi Supabase.'
       })
     };
   }
