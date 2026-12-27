@@ -3,203 +3,217 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RyugaXMods // Linux License Panel</title>
-  <link rel="stylesheet" href="./style.css?v=5.0.0" />
+  <title>RyugaXMods — License Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css?v=5.1.0" />
 </head>
 <body>
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
-  <!-- Banner konfigurasi jika config.js belum diisi -->
   <div id="configWarning" class="config-warning" hidden>
-    <span class="term-err">[ERR]</span>
-    <span>config.js belum diisi (YOUR_SUPABASE_URL / YOUR_SUPABASE_ANON_KEY). Isi dulu lalu reload halaman.</span>
+    <strong>Konfigurasi belum lengkap:</strong>
+    <span>Isi <code>SUPABASE_URL</code> dan <code>SUPABASE_ANON_KEY</code> di file <code>config.js</code>, lalu muat ulang halaman.</span>
   </div>
 
   <!-- AUTH VIEW -->
   <main id="authView" class="auth-wrap">
-    <section class="term-window auth-window">
-      <div class="term-titlebar">
-        <span class="term-dots">
-          <span class="term-dot r"></span>
-          <span class="term-dot y"></span>
-          <span class="term-dot g"></span>
-          <span class="term-title">ryuga@xmods: ~/auth --secure</span>
-        </span>
-        <span class="badge ok">TLS</span>
+    <section class="glass-card auth-card">
+      <header class="auth-header">
+        <h1 class="auth-title">RyugaXMods</h1>
+        <p class="auth-subtitle">Masuk untuk mengelola lisensi, aplikasi, dan saldo kredit.</p>
+      </header>
+
+      <div class="segmented-tabs" role="tablist">
+        <button type="button" id="tabLogin" class="seg-btn active" role="tab" aria-selected="true">Masuk</button>
+        <button type="button" id="tabRegister" class="seg-btn" role="tab" aria-selected="false">Daftar</button>
       </div>
 
-      <div class="auth-body">
-        <pre class="ascii-logo" aria-hidden="true"> ____  __   __ _   _  ____    _   
-|  _ \ \ \ / /| | | |/ ___|  / \  
-| |_) | \ V / | | | | |  _  / _ \ 
-|  _ &lt;   | |  | |_| | |_| |/ ___ \
-|_| \_\  |_|   \___/ \____/_/   \_\</pre>
-        <p class="auth-sub">
-          <span class="term-prompt">ryuga@xmods<span class="sym">:</span><span class="path">~</span><span class="sym">$</span></span>
-          ./panel --login<span class="term-cursor"></span>
-        </p>
+      <form id="loginForm" class="stack-form">
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="loginEmail" required autocomplete="email" placeholder="nama@email.com" />
+        </label>
+        <label class="field">
+          <span>Kata Sandi</span>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="Masukkan kata sandi" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Masuk ke Panel</button>
+      </form>
 
-        <div class="auth-tabs">
-          <button type="button" id="tabLogin" class="tab-btn active">[01] Login</button>
-          <button type="button" id="tabRegister" class="tab-btn">[02] Register</button>
-        </div>
+      <form id="registerForm" class="stack-form" hidden>
+        <label class="field">
+          <span>Nama Lengkap</span>
+          <input type="text" id="regName" required placeholder="Nama lengkap kamu" />
+        </label>
+        <label class="field">
+          <span>Username</span>
+          <input type="text" id="regUsername" required pattern="[a-zA-Z0-9._-]{3,24}" placeholder="contoh: ryugamember" />
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="regEmail" required autocomplete="email" placeholder="nama@email.com" />
+        </label>
+        <label class="field">
+          <span>Kata Sandi (min. 6 karakter)</span>
+          <input type="password" id="regPassword" required minlength="6" autocomplete="new-password" placeholder="Buat kata sandi" />
+        </label>
+        <button type="submit" class="btn btn-primary btn-block">Buat Akun</button>
+      </form>
 
-        <form id="loginForm" class="stack-form">
-          <label class="field">
-            <span>email:</span>
-            <input type="email" id="loginEmail" required autocomplete="email" placeholder="user@domain.com" />
-          </label>
-          <label class="field">
-            <span>password:</span>
-            <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="********" />
-          </label>
-          <button type="submit" class="btn btn-primary btn-block">[&gt;&gt;] Authenticate</button>
-        </form>
-
-        <form id="registerForm" class="stack-form" hidden>
-          <label class="field">
-            <span>nama lengkap:</span>
-            <input type="text" id="regName" required placeholder="Nama Kamu" />
-          </label>
-          <label class="field">
-            <span>username:</span>
-            <input type="text" id="regUsername" required pattern="[a-zA-Z0-9._-]{3,24}" placeholder="ryugamember" />
-          </label>
-          <label class="field">
-            <span>email:</span>
-            <input type="email" id="regEmail" required autocomplete="email" placeholder="user@domain.com" />
-          </label>
-          <label class="field">
-            <span>password (min. 6):</span>
-            <input type="password" id="regPassword" required minlength="6" autocomplete="new-password" placeholder="********" />
-          </label>
-          <button type="submit" class="btn btn-primary btn-block">[&gt;&gt;] Create Account</button>
-        </form>
-
-        <div id="authMsg" class="inline-msg"></div>
-      </div>
+      <div id="authMsg" class="inline-msg"></div>
     </section>
   </main>
 
-  <!-- MAIN SHELL -->
+  <!-- APP SHELL -->
   <div id="appShell" class="app-shell" hidden>
     <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
 
-    <aside id="sidebar" class="sidebar">
-      <div class="sidebar-head">
-        <div class="brand-line">
-          <span class="term-dots">
-            <span class="term-dot r"></span>
-            <span class="term-dot y"></span>
-            <span class="term-dot g"></span>
-          </span>
-          <span class="brand-name">RYUGAXMODS</span>
-        </div>
-        <div class="brand-sub">root@license-node:~$ v5.0</div>
+    <aside id="sidebar" class="sidebar" aria-label="Navigasi Utama">
+      <div class="sidebar-brand">
+        <div class="brand-wordmark">RyugaXMods</div>
+        <div class="brand-caption">License Panel</div>
       </div>
 
-      <div class="user-card">
-        <div class="user-row">
-          <span id="sidebarUserLabel" class="user-label">member</span>
-          <span id="sidebarRoleBadge" class="badge ok">MEMBER</span>
+      <div class="account-card">
+        <div class="account-top">
+          <span id="sidebarUserLabel" class="account-name">Member</span>
+          <span id="sidebarRoleBadge" class="badge neutral">Member</span>
         </div>
-        <div class="user-credit">
-          <span>credit:</span>
+        <div class="account-balance">
+          <span>Saldo Kredit</span>
           <strong id="sidebarCredits">0</strong>
         </div>
       </div>
 
       <nav class="nav-list" id="navList">
-        <div class="nav-section">// MEMBER</div>
-        <button type="button" class="nav-item active" data-view="dashboard"><span>~/</span>dashboard</button>
-        <button type="button" class="nav-item" data-view="generate"><span>./</span>generate-key</button>
-        <button type="button" class="nav-item" data-view="licenses"><span>./</span>licenses</button>
-        <button type="button" class="nav-item" data-view="topup"><span>./</span>topup-credit</button>
+        <div class="nav-label">Menu</div>
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button type="button" class="nav-item" data-view="generate">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>Generate Key</span>
+        </button>
+        <button type="button" class="nav-item" data-view="licenses">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2"/></svg>
+          <span>Lisensi</span>
+        </button>
+        <button type="button" class="nav-item" data-view="topup">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/></svg>
+          <span>Top-Up Kredit</span>
+        </button>
 
         <div id="adminNavGroup" hidden>
-          <div class="nav-section">// ADMIN COMMAND CENTER</div>
-          <button type="button" class="nav-item" data-view="apps"><span>./</span>aplikasi-api</button>
-          <button type="button" class="nav-item" data-view="topups-admin"><span>./</span>antrean-topup</button>
-          <button type="button" class="nav-item" data-view="users"><span>./</span>users</button>
-          <button type="button" class="nav-item" data-view="blacklist"><span>./</span>hwid-blacklist</button>
-          <button type="button" class="nav-item" data-view="settings"><span>./</span>settings</button>
-          <button type="button" class="nav-item" data-view="logs"><span>./</span>audit.log</button>
+          <div class="nav-label">Administrasi</div>
+          <button type="button" class="nav-item" data-view="apps">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+            <span>Aplikasi &amp; API</span>
+          </button>
+          <button type="button" class="nav-item" data-view="topups-admin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Antrean Top-Up</span>
+          </button>
+          <button type="button" class="nav-item" data-view="users">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Pengguna</span>
+          </button>
+          <button type="button" class="nav-item" data-view="blacklist">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg>
+            <span>Blacklist HWID</span>
+          </button>
+          <button type="button" class="nav-item" data-view="settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>Pengaturan</span>
+          </button>
+          <button type="button" class="nav-item" data-view="logs">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>
+            <span>Audit Log</span>
+          </button>
         </div>
       </nav>
 
-      <div class="sidebar-foot">
-        <button type="button" id="btnLogout" class="btn btn-danger btn-block">[X] exit session</button>
+      <div class="sidebar-footer">
+        <button type="button" id="btnLogout" class="btn btn-ghost-danger btn-block">Keluar</button>
       </div>
     </aside>
 
     <div class="main-col">
       <header class="topbar">
         <div class="topbar-left">
-          <button type="button" id="btnMenuToggle" class="btn btn-icon" aria-label="Menu">[=]</button>
-          <div class="topbar-prompt">
-            <span class="term-prompt">ryuga@xmods<span class="sym">:</span><span id="topbarPath" class="path">~/dashboard</span><span class="sym">$</span></span>
-            <span class="term-cursor"></span>
+          <button type="button" id="btnMenuToggle" class="btn btn-icon" aria-label="Buka atau tutup menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="topbar-heading">
+            <h2 id="topbarTitle">Dashboard</h2>
+            <p id="topbarSubtitle">Ringkasan saldo kredit dan aktivitas lisensi</p>
           </div>
         </div>
         <div class="topbar-right">
-          <span id="topbarStatus" class="badge ok">ONLINE</span>
+          <span id="topbarStatus" class="status-pill ok">Terhubung</span>
         </div>
       </header>
 
       <div id="broadcastBanner" class="notice-banner info" hidden>
-        <strong>[INFO]</strong> <span id="broadcastText"></span>
+        <strong>Info:</strong> <span id="broadcastText"></span>
       </div>
       <div id="maintenanceBanner" class="notice-banner warn" hidden>
-        <strong>[WARN]</strong> Mode maintenance aktif. Generate key hanya tersedia untuk admin.
+        <strong>Maintenance:</strong> Pembuatan lisensi baru sementara hanya tersedia untuk admin.
       </div>
 
       <main class="content">
         <!-- DASHBOARD -->
         <section id="view-dashboard" class="view active">
           <div class="stat-grid">
-            <article class="term-card">
-              <div class="stat-label">SALDO KREDIT</div>
-              <div class="stat-val green" id="statCredits">0</div>
-              <div class="stat-meta">min. top-up 2 kredit</div>
+            <article class="glass-card stat-card">
+              <div class="stat-label">Saldo Kredit</div>
+              <div class="stat-value" id="statCredits">0</div>
+              <div class="stat-meta">Minimal top-up 2 kredit</div>
             </article>
-            <article class="term-card">
-              <div class="stat-label">TOTAL LISENSI</div>
-              <div class="stat-val" id="statTotalKeys">0</div>
-              <div class="stat-meta">terdata di database</div>
+            <article class="glass-card stat-card">
+              <div class="stat-label">Total Lisensi</div>
+              <div class="stat-value" id="statTotalKeys">0</div>
+              <div class="stat-meta">Semua key tersimpan</div>
             </article>
-            <article class="term-card">
-              <div class="stat-label">LISENSI AKTIF</div>
-              <div class="stat-val cyan" id="statActiveKeys">0</div>
-              <div class="stat-meta">belum dicabut/expired</div>
+            <article class="glass-card stat-card">
+              <div class="stat-label">Lisensi Aktif</div>
+              <div class="stat-value accent-ok" id="statActiveKeys">0</div>
+              <div class="stat-meta">Siap digunakan</div>
             </article>
-            <article class="term-card">
-              <div class="stat-label">APLIKASI TERSEDIA</div>
-              <div class="stat-val" id="statApps">0</div>
+            <article class="glass-card stat-card">
+              <div class="stat-label">Aplikasi Aktif</div>
+              <div class="stat-value" id="statApps">0</div>
               <div class="stat-meta" id="dashClock">--:--:-- WIB</div>
             </article>
           </div>
 
-          <div class="term-window" style="margin-top: 14px;">
-            <div class="term-titlebar">
-              <span>quick-actions.sh</span>
-              <span class="dim">ready</span>
-            </div>
-            <div class="action-bar">
-              <button type="button" id="dashQuickGen" class="btn btn-primary">[&gt;&gt;] Generate Key Baru</button>
-              <button type="button" id="dashQuickTopup" class="btn">[++] Top-Up Kredit (min. 2)</button>
+          <div class="glass-card section-card">
+            <div class="card-header">
+              <div>
+                <h3>Aksi Cepat</h3>
+                <p>Buat lisensi baru atau isi ulang saldo kredit.</p>
+              </div>
+              <div class="header-actions">
+                <button type="button" id="dashQuickGen" class="btn btn-primary">Generate Key</button>
+                <button type="button" id="dashQuickTopup" class="btn">Top-Up Kredit</button>
+              </div>
             </div>
           </div>
 
-          <div class="term-window" style="margin-top: 14px;">
-            <div class="term-titlebar">
-              <span>tail -n 6 licenses.log</span>
-              <span class="dim">terbaru</span>
+          <div class="glass-card section-card">
+            <div class="card-header">
+              <div>
+                <h3>Lisensi Terbaru</h3>
+                <p>Enam lisensi terakhir yang dibuat.</p>
+              </div>
             </div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>Key</th>
+                    <th>License Key</th>
                     <th>Aplikasi</th>
                     <th>Durasi</th>
                     <th>Status</th>
@@ -207,7 +221,7 @@
                   </tr>
                 </thead>
                 <tbody id="dashRecentBody">
-                  <tr><td colspan="5" class="dim">Memuat data...</td></tr>
+                  <tr><td colspan="5" class="muted">Memuat data...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -216,97 +230,106 @@
 
         <!-- GENERATE KEY -->
         <section id="view-generate" class="view">
-          <div class="term-window">
-            <div class="term-titlebar">
-              <span>ryuga-keygen --interactive</span>
-              <span class="badge ok">TERMUX FX</span>
+          <div class="glass-card section-card narrow-card">
+            <div class="card-header">
+              <div>
+                <h3>Generate Lisensi Baru</h3>
+                <p>Pilih aplikasi dan durasi. Key otomatis dibuat dan tersimpan ke database.</p>
+              </div>
             </div>
-            <form id="genForm" class="panel-body stack-form">
+            <form id="genForm" class="card-body stack-form">
               <label class="field">
-                <span>pilih aplikasi:</span>
+                <span>Aplikasi</span>
                 <select id="genAppSelect" required>
                   <option value="">Memuat aplikasi...</option>
                 </select>
               </label>
 
               <div>
-                <div class="field-title">pilih durasi lisensi:</div>
-                <div id="genDurationGrid" class="pack-grid"></div>
+                <div class="field-caption">Durasi Lisensi</div>
+                <div id="genDurationGrid" class="option-grid"></div>
                 <input type="hidden" id="genDurationSelect" value="3" />
               </div>
 
               <div class="form-row-2">
                 <label class="field">
-                  <span>batas perangkat (max HWID):</span>
+                  <span>Batas Perangkat (HWID)</span>
                   <input type="number" id="genMaxDevices" min="1" max="10" value="1" />
                 </label>
                 <label class="field">
-                  <span>catatan (opsional):</span>
-                  <input type="text" id="genNote" maxlength="80" placeholder="nama pembeli / keterangan" />
+                  <span>Catatan (Opsional)</span>
+                  <input type="text" id="genNote" maxlength="80" placeholder="Nama pembeli atau keterangan" />
                 </label>
               </div>
 
-              <div class="summary-strip">
-                <div>
-                  <span class="dim">Biaya generate:</span>
-                  <strong id="genCostPreview" class="green">2 kredit</strong>
+              <div class="summary-bar">
+                <div class="summary-item">
+                  <span>Biaya</span>
+                  <strong id="genCostPreview">2 kredit</strong>
                 </div>
-                <div>
-                  <span class="dim">Sisa saldo:</span>
+                <div class="summary-item">
+                  <span>Sisa Saldo</span>
                   <strong id="genBalanceAfter">0 kredit</strong>
                 </div>
               </div>
 
               <div id="genWarning" class="inline-msg err"></div>
-              <button type="submit" id="genSubmitBtn" class="btn btn-primary">[&gt;&gt;] Execute Keygen</button>
+              <button type="submit" id="genSubmitBtn" class="btn btn-primary btn-lg">Buat License Key</button>
             </form>
           </div>
         </section>
 
         <!-- LICENSES -->
         <section id="view-licenses" class="view">
-          <div class="term-window">
-            <div class="term-titlebar">
-              <span>licenses-manager --list</span>
-              <span id="licCountInfo" class="dim">0 items</span>
+          <div class="glass-card section-card">
+            <div class="card-header">
+              <div>
+                <h3>Daftar Lisensi</h3>
+                <p id="licCountInfo">0 lisensi</p>
+              </div>
+              <div class="header-actions">
+                <button type="button" id="btnRefreshLicenses" class="btn btn-sm">Muat Ulang</button>
+                <button type="button" id="btnExportCsv" class="btn btn-sm" hidden>Ekspor CSV</button>
+              </div>
             </div>
+
             <div class="toolbar">
-              <input type="text" id="licSearch" placeholder="cari key / catatan / hwid..." />
+              <input type="text" id="licSearch" placeholder="Cari license key, catatan, atau HWID..." />
               <select id="licAppFilter">
                 <option value="">Semua Aplikasi</option>
               </select>
               <select id="licStatusFilter">
                 <option value="">Semua Status</option>
-                <option value="active">active</option>
-                <option value="revoked">revoked</option>
-                <option value="expired">expired</option>
+                <option value="active">Aktif</option>
+                <option value="revoked">Dicabut</option>
+                <option value="expired">Kedaluwarsa</option>
               </select>
-              <button type="button" id="btnRefreshLicenses" class="btn">[RF] Refresh</button>
-              <button type="button" id="btnExportCsv" class="btn" hidden>[DL] CSV</button>
             </div>
 
             <div id="bulkBar" class="bulk-bar" hidden>
               <span><strong id="bulkCount">0</strong> dipilih</span>
-              <button type="button" id="btnBulkRevoke" class="btn">[!!] Toggle Revoke</button>
-              <button type="button" id="btnBulkDelete" class="btn btn-danger">[RM] Hapus</button>
+              <div class="header-actions">
+                <button type="button" id="btnBulkRevoke" class="btn btn-sm">Toggle Cabut</button>
+                <button type="button" id="btnBulkDelete" class="btn btn-sm btn-ghost-danger">Hapus</button>
+              </div>
             </div>
 
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th class="col-check"><input type="checkbox" id="licCheckAll" /></th>
-                    <th>Key</th>
+                    <th class="col-check"><input type="checkbox" id="licCheckAll" aria-label="Pilih semua" /></th>
+                    <th>License Key</th>
                     <th>Aplikasi</th>
                     <th>Status</th>
-                    <th>HWID</th>
+                    <th>Perangkat</th>
                     <th>Kedaluwarsa</th>
                     <th>Catatan</th>
                     <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="licTableBody">
-                  <tr><td colspan="8" class="dim">Memuat lisensi...</td></tr>
+                  <tr><td colspan="8" class="muted">Memuat lisensi...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -316,59 +339,63 @@
         <!-- TOPUP -->
         <section id="view-topup" class="view">
           <div class="grid-2">
-            <div class="term-window">
-              <div class="term-titlebar">
-                <span>topup-credit --min=2 --qris</span>
-                <span class="badge ok">MIN 2 KR</span>
-              </div>
-              <div class="panel-body">
-                <div class="dim" style="font-size: 12px; margin-bottom: 10px;">
-                  Harga otomatis mengikuti tarif generate key (1d=1kr, 3d=2kr, 7d=5kr, 30d=15kr).
+            <div class="glass-card section-card">
+              <div class="card-header">
+                <div>
+                  <h3>Top-Up Kredit</h3>
+                  <p>Minimal pembelian 2 kredit. Tarif disesuaikan dengan harga generate key.</p>
                 </div>
-
-                <div id="creditPackGrid" class="pack-grid"></div>
+                <span class="badge neutral">Min. 2</span>
+              </div>
+              <div class="card-body">
+                <div id="creditPackGrid" class="option-grid"></div>
 
                 <div class="custom-topup-row">
                   <label class="field">
-                    <span>jumlah custom (min. 2 kredit):</span>
+                    <span>Jumlah Kredit (min. 2)</span>
                     <input type="number" id="customCreditQty" min="2" step="1" value="2" />
                   </label>
-                  <div class="price-box">
-                    <div class="dim" style="font-size: 11px;">total transfer QRIS</div>
-                    <div id="topupTotalDisplay" class="price-big">Rp5.000</div>
+                  <div class="total-box">
+                    <span>Total Bayar</span>
+                    <strong id="topupTotalDisplay">Rp5.000</strong>
                   </div>
                 </div>
 
                 <div id="topupError" class="inline-msg err"></div>
 
-                <div class="note-box">
-                  <div class="dim" style="font-size: 11px;">Format catatan transfer QRIS:</div>
-                  <div id="qrisNotePreview" class="cyan" style="word-break: break-all;">beli credit (member+2) bang</div>
+                <div class="info-box">
+                  <div class="info-label">Catatan Transfer QRIS</div>
+                  <div id="qrisNotePreview" class="mono">beli credit (member+2) bang</div>
                 </div>
 
-                <div class="action-bar" style="padding: 12px 0 0 0; background: transparent; border: 0;">
-                  <button type="button" id="btnCopyQrisNote" class="btn">[CP] Salin Catatan</button>
-                  <button type="button" id="btnSubmitTopup" class="btn btn-primary">[&gt;&gt;] Kirim Permintaan</button>
+                <div class="header-actions top-gap">
+                  <button type="button" id="btnCopyQrisNote" class="btn">Salin Catatan</button>
+                  <button type="button" id="btnSubmitTopup" class="btn btn-primary">Kirim Permintaan</button>
                 </div>
               </div>
             </div>
 
-            <div class="term-window">
-              <div class="term-titlebar">
-                <span>qris-payment.png</span>
-                <span id="qrisMerchant" class="dim">RyugaXMods</span>
+            <div class="glass-card section-card">
+              <div class="card-header">
+                <div>
+                  <h3>Pembayaran QRIS</h3>
+                  <p id="qrisMerchant">RyugaXMods</p>
+                </div>
               </div>
-              <div class="panel-body qris-wrap" id="qrisBox">
+              <div class="card-body qris-wrap" id="qrisBox">
                 <img id="qrisImg" alt="QRIS Payment" hidden />
-                <div id="qrisPlaceholder" class="dim">URL QRIS belum diatur oleh admin di Settings.</div>
+                <div id="qrisPlaceholder" class="muted">Gambar QRIS belum diatur oleh admin di menu Pengaturan.</div>
               </div>
             </div>
           </div>
 
-          <div class="term-window" style="margin-top: 14px;">
-            <div class="term-titlebar">
-              <span>riwayat topup_requests</span>
-              <button type="button" id="btnRefreshMyTopup" class="btn btn-sm">[RF]</button>
+          <div class="glass-card section-card">
+            <div class="card-header">
+              <div>
+                <h3>Riwayat Top-Up</h3>
+                <p>Status verifikasi pembayaran kamu.</p>
+              </div>
+              <button type="button" id="btnRefreshMyTopup" class="btn btn-sm">Muat Ulang</button>
             </div>
             <div class="table-wrap">
               <table>
@@ -379,11 +406,11 @@
                     <th>Total</th>
                     <th>Catatan Transfer</th>
                     <th>Status</th>
-                    <th>Info Admin</th>
+                    <th>Keterangan Admin</th>
                   </tr>
                 </thead>
                 <tbody id="myTopupBody">
-                  <tr><td colspan="6" class="dim">Belum ada permintaan.</td></tr>
+                  <tr><td colspan="6" class="muted">Belum ada permintaan top-up.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -393,78 +420,85 @@
         <!-- ADMIN: APLIKASI & API -->
         <section id="view-apps" class="view">
           <div class="grid-2">
-            <div class="term-window">
-              <div class="term-titlebar">
-                <span id="appFormTitle">apps --create</span>
-                <span class="badge ok">ADMIN</span>
+            <div class="glass-card section-card">
+              <div class="card-header">
+                <div>
+                  <h3 id="appFormTitle">Tambah Aplikasi</h3>
+                  <p>Aplikasi baru langsung tampil di tabel dan semua dropdown.</p>
+                </div>
               </div>
-              <form id="appForm" class="panel-body stack-form">
+              <form id="appForm" class="card-body stack-form">
                 <input type="hidden" id="editAppId" value="" />
                 <label class="field">
-                  <span>nama aplikasi:</span>
+                  <span>Nama Aplikasi</span>
                   <input type="text" id="appName" required placeholder="Contoh: Panel Injector" />
                 </label>
                 <div class="form-row-2">
                   <label class="field">
-                    <span>slug (unik, tanpa spasi):</span>
+                    <span>Slug (unik, tanpa spasi)</span>
                     <input type="text" id="appSlug" required placeholder="panel-injector" />
                   </label>
                   <label class="field">
-                    <span>prefix key (max 12):</span>
+                    <span>Prefix Key (maks. 12)</span>
                     <input type="text" id="appPrefix" required maxlength="12" placeholder="RYUGA" />
                   </label>
                 </div>
                 <div class="form-row-2">
                   <label class="field">
-                    <span>versi:</span>
+                    <span>Versi</span>
                     <input type="text" id="appVersion" value="1.0.0" placeholder="1.0.0" />
                   </label>
-                  <label class="field checkbox-field">
+                  <label class="switch-field">
                     <input type="checkbox" id="appActive" checked />
-                    <span>aplikasi aktif</span>
+                    <span>Aplikasi aktif</span>
                   </label>
                 </div>
                 <label class="field">
-                  <span>deskripsi (opsional):</span>
+                  <span>Deskripsi (Opsional)</span>
                   <input type="text" id="appDesc" placeholder="Catatan singkat aplikasi" />
                 </label>
 
                 <div id="appFormMsg" class="inline-msg"></div>
-                <div class="action-bar" style="padding: 4px 0 0 0; background: transparent; border: 0;">
-                  <button type="submit" id="btnSaveApp" class="btn btn-primary">[&gt;&gt;] Simpan Aplikasi</button>
-                  <button type="button" id="btnResetAppForm" class="btn" hidden>[--] Batal Edit</button>
+                <div class="header-actions">
+                  <button type="submit" id="btnSaveApp" class="btn btn-primary">Simpan Aplikasi</button>
+                  <button type="button" id="btnResetAppForm" class="btn" hidden>Batal Edit</button>
                 </div>
               </form>
             </div>
 
-            <div class="term-window">
-              <div class="term-titlebar">
-                <span>verify-simulator --live</span>
-                <span class="badge ok">RPC</span>
+            <div class="glass-card section-card">
+              <div class="card-header">
+                <div>
+                  <h3>Simulator Verifikasi</h3>
+                  <p>Uji validasi lisensi langsung ke fungsi <code>verify_app_license</code>.</p>
+                </div>
               </div>
-              <form id="simForm" class="panel-body stack-form">
+              <form id="simForm" class="card-body stack-form">
                 <label class="field">
-                  <span>pilih aplikasi:</span>
+                  <span>Aplikasi</span>
                   <select id="simAppSelect"></select>
                 </label>
                 <label class="field">
-                  <span>license key:</span>
+                  <span>License Key</span>
                   <input type="text" id="simKey" placeholder="RYUGA-XXXX-XXXX-XXXX-XXXX" required />
                 </label>
                 <label class="field">
-                  <span>HWID (opsional):</span>
+                  <span>HWID (Opsional)</span>
                   <input type="text" id="simHwid" placeholder="device-id-test" />
                 </label>
-                <button type="submit" class="btn btn-primary">[&gt;&gt;] Tes Verifikasi</button>
-                <pre id="simOutput" class="code-box">// Hasil verifikasi JSON muncul di sini</pre>
+                <button type="submit" class="btn">Tes Verifikasi</button>
+                <pre id="simOutput" class="code-box">// Hasil verifikasi JSON akan tampil di sini</pre>
               </form>
             </div>
           </div>
 
-          <div class="term-window" style="margin-top: 14px;">
-            <div class="term-titlebar">
-              <span>daftar aplikasi terdaftar (<span id="appsCountBadge">0</span>)</span>
-              <button type="button" id="btnRefreshApps" class="btn btn-sm">[RF] Refresh</button>
+          <div class="glass-card section-card">
+            <div class="card-header">
+              <div>
+                <h3>Aplikasi Terdaftar (<span id="appsCountBadge">0</span>)</h3>
+                <p>Kelola status, edit detail, atau pilih aplikasi untuk snippet API.</p>
+              </div>
+              <button type="button" id="btnRefreshApps" class="btn btn-sm">Muat Ulang</button>
             </div>
             <div class="table-wrap">
               <table>
@@ -474,37 +508,40 @@
                     <th>Slug</th>
                     <th>Prefix</th>
                     <th>Versi</th>
-                    <th>Key</th>
+                    <th>Lisensi</th>
                     <th>Status</th>
                     <th>Aksi</th>
                   </tr>
                 </thead>
                 <tbody id="appsListBody">
-                  <tr><td colspan="7" class="dim">Memuat daftar aplikasi...</td></tr>
+                  <tr><td colspan="7" class="muted">Memuat daftar aplikasi...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
 
-          <div class="term-window" style="margin-top: 14px;">
-            <div class="term-titlebar">
-              <span>api-integration snippets</span>
-              <button type="button" id="btnCopySnippet" class="btn btn-sm">[CP] Salin Kode</button>
+          <div class="glass-card section-card">
+            <div class="card-header">
+              <div>
+                <h3>Integrasi API</h3>
+                <p>Contoh kode verifikasi untuk aplikasi klien.</p>
+              </div>
+              <button type="button" id="btnCopySnippet" class="btn btn-sm">Salin Kode</button>
             </div>
-            <div class="panel-body">
-              <div class="form-row-2" style="margin-bottom: 10px;">
+            <div class="card-body">
+              <div class="form-row-2 bottom-gap">
                 <label class="field">
-                  <span>aplikasi target:</span>
+                  <span>Aplikasi Target</span>
                   <select id="apiAppSelect"></select>
                 </label>
                 <div class="field">
-                  <span>bahasa / endpoint:</span>
-                  <div class="lang-tabs" id="apiLangTabs">
-                    <button type="button" class="tab-btn active" data-lang="proxy">Netlify Proxy</button>
-                    <button type="button" class="tab-btn" data-lang="js">JS</button>
-                    <button type="button" class="tab-btn" data-lang="py">Python</button>
-                    <button type="button" class="tab-btn" data-lang="cs">C#</button>
-                    <button type="button" class="tab-btn" data-lang="curl">cURL</button>
+                  <span>Format Kode</span>
+                  <div class="pill-tabs" id="apiLangTabs">
+                    <button type="button" class="pill-btn active" data-lang="proxy">Netlify Proxy</button>
+                    <button type="button" class="pill-btn" data-lang="js">JavaScript</button>
+                    <button type="button" class="pill-btn" data-lang="py">Python</button>
+                    <button type="button" class="pill-btn" data-lang="cs">C#</button>
+                    <button type="button" class="pill-btn" data-lang="curl">cURL</button>
                   </div>
                 </div>
               </div>
@@ -515,17 +552,20 @@
 
         <!-- ADMIN: ANTREAN TOP-UP -->
         <section id="view-topups-admin" class="view">
-          <div class="term-window">
-            <div class="term-titlebar">
-              <span>topup_requests --admin</span>
-              <div style="display:flex; gap:6px; align-items:center;">
-                <select id="adminTopupFilter" style="width:auto; padding:4px 8px;">
-                  <option value="pending">pending</option>
-                  <option value="">semua</option>
-                  <option value="approved">approved</option>
-                  <option value="rejected">rejected</option>
+          <div class="glass-card section-card">
+            <div class="card-header">
+              <div>
+                <h3>Antrean Top-Up</h3>
+                <p>Setujui atau tolak permintaan penambahan kredit member.</p>
+              </div>
+              <div class="header-actions">
+                <select id="adminTopupFilter" class="compact-select">
+                  <option value="pending">Pending</option>
+                  <option value="">Semua</option>
+                  <option value="approved">Disetujui</option>
+                  <option value="rejected">Ditolak</option>
                 </select>
-                <button type="button" id="btnRefreshAdminTopup" class="btn btn-sm">[RF]</button>
+                <button type="button" id="btnRefreshAdminTopup" class="btn btn-sm">Muat Ulang</button>
               </div>
             </div>
             <div class="table-wrap">
@@ -542,22 +582,25 @@
                   </tr>
                 </thead>
                 <tbody id="adminTopupBody">
-                  <tr><td colspan="7" class="dim">Memuat antrean...</td></tr>
+                  <tr><td colspan="7" class="muted">Memuat antrean...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ADMIN: USERS -->
+        <!-- ADMIN: PENGGUNA -->
         <section id="view-users" class="view">
-          <div class="term-window">
-            <div class="term-titlebar">
-              <span>profiles --manage</span>
-              <button type="button" id="btnRefreshUsers" class="btn btn-sm">[RF]</button>
+          <div class="glass-card section-card">
+            <div class="card-header">
+              <div>
+                <h3>Manajemen Pengguna</h3>
+                <p>Atur kredit, hak akses role, dan status akun.</p>
+              </div>
+              <button type="button" id="btnRefreshUsers" class="btn btn-sm">Muat Ulang</button>
             </div>
             <div class="toolbar">
-              <input type="text" id="userSearch" placeholder="cari username / email..." />
+              <input type="text" id="userSearch" placeholder="Cari username, nama, atau email..." />
             </div>
             <div class="table-wrap">
               <table>
@@ -572,24 +615,27 @@
                   </tr>
                 </thead>
                 <tbody id="usersTableBody">
-                  <tr><td colspan="6" class="dim">Memuat pengguna...</td></tr>
+                  <tr><td colspan="6" class="muted">Memuat pengguna...</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ADMIN: HWID BLACKLIST -->
+        <!-- ADMIN: BLACKLIST HWID -->
         <section id="view-blacklist" class="view">
-          <div class="term-window">
-            <div class="term-titlebar">
-              <span>banned_hwids --guard</span>
-              <button type="button" id="btnRefreshBlacklist" class="btn btn-sm">[RF]</button>
+          <div class="glass-card section-card">
+            <div class="card-header">
+              <div>
+                <h3>Blacklist HWID</h3>
+                <p>Perangkat yang terdaftar di sini otomatis ditolak saat verifikasi lisensi.</p>
+              </div>
+              <button type="button" id="btnRefreshBlacklist" class="btn btn-sm">Muat Ulang</button>
             </div>
             <form id="blacklistForm" class="toolbar">
-              <input type="text" id="blHwid" required placeholder="HWID yang akan diblokir" />
-              <input type="text" id="blReason" placeholder="alasan blokir" />
-              <button type="submit" class="btn btn-danger">[++] Blokir HWID</button>
+              <input type="text" id="blHwid" required placeholder="Masukkan HWID yang diblokir" />
+              <input type="text" id="blReason" placeholder="Alasan pemblokiran (opsional)" />
+              <button type="submit" class="btn btn-ghost-danger">Blokir HWID</button>
             </form>
             <div class="table-wrap">
               <table>
@@ -602,84 +648,91 @@
                   </tr>
                 </thead>
                 <tbody id="blacklistBody">
-                  <tr><td colspan="4" class="dim">Tidak ada HWID diblokir.</td></tr>
+                  <tr><td colspan="4" class="muted">Tidak ada HWID yang diblokir.</td></tr>
                 </tbody>
               </table>
             </div>
           </div>
         </section>
 
-        <!-- ADMIN: SETTINGS -->
+        <!-- ADMIN: PENGATURAN -->
         <section id="view-settings" class="view">
-          <div class="term-window">
-            <div class="term-titlebar">
-              <span>command-center --settings</span>
-              <span class="badge ok">GLOBAL</span>
+          <div class="glass-card section-card narrow-card">
+            <div class="card-header">
+              <div>
+                <h3>Pengaturan Global</h3>
+                <p>Konfigurasi QRIS, pengumuman, tarif generate key, dan mode sistem.</p>
+              </div>
             </div>
-            <form id="settingsForm" class="panel-body stack-form">
+            <form id="settingsForm" class="card-body stack-form">
               <div class="form-row-2">
                 <label class="field">
-                  <span>nama merchant QRIS:</span>
+                  <span>Nama Merchant QRIS</span>
                   <input type="text" id="setQrisMerchant" placeholder="RyugaXMods" />
                 </label>
                 <label class="field">
-                  <span>URL gambar QRIS (https://...):</span>
+                  <span>URL Gambar QRIS</span>
                   <input type="url" id="setQrisUrl" placeholder="https://.../qris.png" />
                 </label>
               </div>
               <label class="field">
-                <span>pengumuman broadcast:</span>
-                <textarea id="setAnnouncement" rows="2" placeholder="Tampil di bagian atas panel semua member"></textarea>
+                <span>Pengumuman Panel</span>
+                <textarea id="setAnnouncement" rows="2" placeholder="Ditampilkan di bagian atas panel untuk semua pengguna"></textarea>
               </label>
 
-              <div class="field-title">tarif kredit per generate / extend key:</div>
-              <div class="form-row-4">
-                <label class="field"><span>1 hari</span><input type="number" id="setPrice1" min="1" value="1" /></label>
-                <label class="field"><span>3 hari</span><input type="number" id="setPrice3" min="1" value="2" /></label>
-                <label class="field"><span>7 hari</span><input type="number" id="setPrice7" min="1" value="5" /></label>
-                <label class="field"><span>30 hari</span><input type="number" id="setPrice30" min="1" value="15" /></label>
+              <div>
+                <div class="field-caption">Tarif Kredit per Generate / Perpanjang Key</div>
+                <div class="form-row-4">
+                  <label class="field"><span>1 Hari</span><input type="number" id="setPrice1" min="1" value="1" /></label>
+                  <label class="field"><span>3 Hari</span><input type="number" id="setPrice3" min="1" value="2" /></label>
+                  <label class="field"><span>7 Hari</span><input type="number" id="setPrice7" min="1" value="5" /></label>
+                  <label class="field"><span>30 Hari</span><input type="number" id="setPrice30" min="1" value="15" /></label>
+                </div>
               </div>
 
               <div class="form-row-2">
-                <label class="field checkbox-field">
+                <label class="switch-field">
                   <input type="checkbox" id="setMaintenance" />
-                  <span>aktifkan mode maintenance</span>
+                  <span>Mode maintenance</span>
                 </label>
-                <label class="field checkbox-field">
+                <label class="switch-field">
                   <input type="checkbox" id="setAllowReg" checked />
-                  <span>izinkan registrasi member baru</span>
+                  <span>Izinkan registrasi member baru</span>
                 </label>
               </div>
 
               <div id="settingsMsg" class="inline-msg"></div>
-              <button type="submit" class="btn btn-primary">[&gt;&gt;] Simpan Pengaturan</button>
+              <button type="submit" class="btn btn-primary">Simpan Pengaturan</button>
             </form>
           </div>
         </section>
 
-        <!-- ADMIN: AUDIT LOGS -->
+        <!-- ADMIN: AUDIT LOG -->
         <section id="view-logs" class="view">
-          <div class="term-window">
-            <div class="term-titlebar">
-              <span>audit_logs --tail=100</span>
-              <button type="button" id="btnRefreshLogs" class="btn btn-sm">[RF]</button>
+          <div class="glass-card section-card">
+            <div class="card-header">
+              <div>
+                <h3>Audit Log</h3>
+                <p>100 aktivitas terbaru pada sistem.</p>
+              </div>
+              <button type="button" id="btnRefreshLogs" class="btn btn-sm">Muat Ulang</button>
             </div>
             <div class="toolbar">
-              <input type="text" id="logSearch" placeholder="filter aksi / actor / target..." />
+              <input type="text" id="logSearch" placeholder="Filter aksi, pelaku, atau target..." />
             </div>
             <div class="table-wrap">
               <table>
                 <thead>
                   <tr>
                     <th>Waktu</th>
-                    <th>Actor</th>
+                    <th>Pelaku</th>
                     <th>Aksi</th>
                     <th>Target</th>
                     <th>Detail</th>
                   </tr>
                 </thead>
                 <tbody id="logsTableBody">
-                  <tr><td colspan="5" class="dim">Memuat log...</td></tr>
+                  <tr><td colspan="5" class="muted">Memuat log...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -689,98 +742,129 @@
     </div>
   </div>
 
-  <!-- MODAL ANIMASI TERMUX KEYGEN -->
-  <div id="termuxOverlay" class="modal-overlay" aria-hidden="true">
-    <div class="term-window modal-box modal-lg" role="dialog" aria-modal="true">
-      <div class="term-titlebar">
-        <span class="term-dots">
-          <span class="term-dot r"></span>
-          <span class="term-dot y"></span>
-          <span class="term-dot g"></span>
-          <span id="termuxTitle" class="term-title">termux — ryuga-keygen</span>
-        </span>
-        <span id="termuxStatusBadge" class="badge warn">RUNNING</span>
+  <!-- MODAL HASIL GENERATE KEY -->
+  <div id="genModalOverlay" class="modal-overlay" aria-hidden="true">
+    <div class="glass-card modal-box" role="dialog" aria-modal="true" aria-labelledby="genModalTitle">
+      <div class="modal-header">
+        <h3 id="genModalTitle">Membuat Lisensi</h3>
+        <span id="genModalBadge" class="badge pending">Memproses</span>
       </div>
-      <div id="termuxScreen" class="term-screen"></div>
-      <div class="modal-actions">
-        <button type="button" id="termuxCopyKeyBtn" class="btn btn-primary" hidden>[CP] Salin Key</button>
-        <button type="button" id="termuxCloseBtn" class="btn" disabled>[X] Tutup</button>
+      <div class="card-body">
+        <div id="genModalProgressWrap" class="progress-block">
+          <div class="progress-track">
+            <div id="genModalProgressBar" class="progress-fill"></div>
+          </div>
+          <p id="genModalStageText" class="muted">Menyiapkan lisensi dan memverifikasi saldo...</p>
+        </div>
+
+        <div id="genModalResultBox" hidden>
+          <div class="key-reveal-box">
+            <div class="info-label">License Key</div>
+            <div id="genModalKeyValue" class="key-reveal-value"></div>
+          </div>
+          <div class="meta-grid">
+            <div><span>Aplikasi</span><strong id="genModalMetaApp">-</strong></div>
+            <div><span>Kedaluwarsa</span><strong id="genModalMetaExp">-</strong></div>
+            <div><span>Sisa Kredit</span><strong id="genModalMetaBal">-</strong></div>
+          </div>
+        </div>
+
+        <div id="genModalErrorBox" class="error-box" hidden></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="genModalCopyBtn" class="btn btn-primary" hidden>Salin Key</button>
+        <button type="button" id="genModalCloseBtn" class="btn" disabled>Tutup</button>
       </div>
     </div>
   </div>
 
   <!-- MODAL EXTEND KEY -->
   <div id="extendOverlay" class="modal-overlay" aria-hidden="true">
-    <div class="term-window modal-box" role="dialog" aria-modal="true">
-      <div class="term-titlebar">
-        <span>extend-key.sh</span>
-        <button type="button" id="btnCloseExtend" class="btn btn-sm">[X]</button>
+    <div class="glass-card modal-box" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>Perpanjang Lisensi</h3>
+        <button type="button" id="btnCloseExtend" class="btn btn-icon-sm" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
       </div>
-      <form id="extendForm" class="panel-body stack-form">
+      <form id="extendForm" class="card-body stack-form">
         <input type="hidden" id="extendLicId" />
-        <div class="note-box">
-          <div class="dim" style="font-size: 11px;">Lisensi target:</div>
-          <div id="extendLicKey" class="green" style="word-break: break-all;"></div>
+        <div class="info-box">
+          <div class="info-label">License Key</div>
+          <div id="extendLicKey" class="mono"></div>
         </div>
         <label class="field">
-          <span>tambah durasi:</span>
-          <select id="extendDaysSelect">
-            <option value="1">1 hari</option>
-            <option value="3">3 hari</option>
-            <option value="7">7 hari</option>
-            <option value="30">30 hari</option>
-          </select>
+          <span>Tambah Durasi</span>
+          <select id="extendDaysSelect"></select>
         </label>
-        <div id="extendCostInfo" class="dim" style="font-size: 12px;"></div>
-        <button type="submit" class="btn btn-primary">[&gt;&gt;] Konfirmasi Perpanjang</button>
+        <div id="extendCostInfo" class="muted small"></div>
+        <button type="submit" class="btn btn-primary">Konfirmasi Perpanjangan</button>
       </form>
     </div>
   </div>
 
   <!-- MODAL ATUR KREDIT USER -->
   <div id="creditOverlay" class="modal-overlay" aria-hidden="true">
-    <div class="term-window modal-box" role="dialog" aria-modal="true">
-      <div class="term-titlebar">
-        <span>adjust-credits.sh</span>
-        <button type="button" id="btnCloseCredit" class="btn btn-sm">[X]</button>
+    <div class="glass-card modal-box" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>Atur Kredit Pengguna</h3>
+        <button type="button" id="btnCloseCredit" class="btn btn-icon-sm" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
       </div>
-      <form id="creditForm" class="panel-body stack-form">
+      <form id="creditForm" class="card-body stack-form">
         <input type="hidden" id="creditUserId" />
-        <div id="creditUserLabel" class="cyan"></div>
+        <div id="creditUserLabel" class="info-box"></div>
         <label class="field">
-          <span>perubahan kredit (contoh: 10 atau -5):</span>
+          <span>Perubahan Kredit (contoh: 10 atau -5)</span>
           <input type="number" id="creditDelta" required step="1" value="10" />
         </label>
         <label class="field">
-          <span>alasan:</span>
-          <input type="text" id="creditReason" placeholder="bonus / koreksi / top-up manual" />
+          <span>Alasan</span>
+          <input type="text" id="creditReason" placeholder="Bonus, koreksi, atau top-up manual" />
         </label>
-        <button type="submit" class="btn btn-primary">[&gt;&gt;] Terapkan Perubahan</button>
+        <button type="submit" class="btn btn-primary">Terapkan Perubahan</button>
       </form>
     </div>
   </div>
 
-  <!-- MODAL PROMPT RINGAN -->
+  <!-- MODAL PROMPT -->
   <div id="promptOverlay" class="modal-overlay" aria-hidden="true">
-    <div class="term-window modal-box" role="dialog" aria-modal="true">
-      <div class="term-titlebar">
-        <span id="promptTitle">input</span>
+    <div class="glass-card modal-box" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="promptTitle">Konfirmasi</h3>
       </div>
-      <div class="panel-body stack-form">
+      <div class="card-body stack-form">
         <label class="field">
-          <span id="promptLabel">keterangan:</span>
+          <span id="promptLabel">Keterangan</span>
           <input type="text" id="promptInput" />
         </label>
-        <div class="modal-actions" style="padding: 4px 0 0 0; background: transparent; border: 0;">
-          <button type="button" id="promptCancelBtn" class="btn">[--] Batal</button>
-          <button type="button" id="promptConfirmBtn" class="btn btn-primary">[OK] Lanjut</button>
-        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="promptCancelBtn" class="btn">Batal</button>
+        <button type="button" id="promptConfirmBtn" class="btn btn-primary">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRM -->
+  <div id="confirmOverlay" class="modal-overlay" aria-hidden="true">
+    <div class="glass-card modal-box" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="confirmTitle">Konfirmasi Hapus</h3>
+      </div>
+      <div class="card-body">
+        <p id="confirmMessage" class="muted" style="margin:0;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="confirmCancelBtn" class="btn">Batal</button>
+        <button type="button" id="confirmOkBtn" class="btn btn-ghost-danger">Hapus</button>
       </div>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="./config.js?v=5.0.0"></script>
-  <script src="./app.js?v=5.0.0"></script>
+  <script src="./config.js?v=5.1.0"></script>
+  <script src="./app.js?v=5.1.0"></script>
 </body>
 </html>
