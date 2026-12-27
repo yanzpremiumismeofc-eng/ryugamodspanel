@@ -7,30 +7,31 @@
   const MIN_CREDIT_PURCHASE = 2;
 
   const CREDIT_PACKAGES = [
-    { qty: 2,  note: '1x Key 3 hari',              tag: 'MIN' },
-    { qty: 5,  note: '1x Key 7 hari',              tag: '' },
-    { qty: 7,  note: '1x 7 hari + 1x 3 hari',      tag: 'HEMAT' },
-    { qty: 15, note: '1x Key 30 hari',             tag: 'POPULER' },
-    { qty: 30, note: '2x Key 30 hari',             tag: 'RESELLER' },
-    { qty: 50, note: 'Stok grosir (3x 30d + 5kr)', tag: 'BEST' }
+    { qty: 2,  note: '1x Key 3 hari',               tag: 'Minimal' },
+    { qty: 5,  note: '1x Key 7 hari',               tag: '' },
+    { qty: 7,  note: '1x 7 hari + 1x 3 hari',       tag: 'Hemat' },
+    { qty: 15, note: '1x Key 30 hari',              tag: 'Populer' },
+    { qty: 30, note: '2x Key 30 hari',              tag: 'Reseller' },
+    { qty: 50, note: 'Stok grosir (3x 30d + 5 kr)', tag: 'Terbaik' }
   ];
 
-  const VIEW_PATHS = {
-    dashboard: '~/dashboard',
-    generate: '~/generate-key',
-    licenses: '~/licenses',
-    topup: '~/topup-credit',
-    apps: '~/admin/aplikasi-api',
-    'topups-admin': '~/admin/antrean-topup',
-    users: '~/admin/users',
-    blacklist: '~/admin/hwid-blacklist',
-    settings: '~/admin/settings',
-    logs: '~/admin/audit.log'
+  const VIEW_META = {
+    dashboard:     { title: 'Dashboard',      subtitle: 'Ringkasan saldo kredit dan aktivitas lisensi' },
+    generate:      { title: 'Generate Key',   subtitle: 'Buat license key baru untuk aplikasi aktif' },
+    licenses:      { title: 'Lisensi',        subtitle: 'Kelola, perpanjang, reset perangkat, dan cabut key' },
+    topup:         { title: 'Top-Up Kredit',  subtitle: 'Isi ulang saldo kredit melalui pembayaran QRIS' },
+    apps:          { title: 'Aplikasi & API', subtitle: 'Registrasi aplikasi, simulator verifikasi, dan snippet API' },
+    'topups-admin':{ title: 'Antrean Top-Up', subtitle: 'Verifikasi permintaan pembelian kredit member' },
+    users:         { title: 'Pengguna',       subtitle: 'Kelola saldo, role, dan status akun member' },
+    blacklist:     { title: 'Blacklist HWID', subtitle: 'Daftar perangkat yang diblokir dari verifikasi' },
+    settings:      { title: 'Pengaturan',     subtitle: 'QRIS, pengumuman global, tarif key, dan mode maintenance' },
+    logs:          { title: 'Audit Log',      subtitle: 'Riwayat aktivitas penting pada sistem' }
   };
 
   const state = {
     sb: null,
     session: null,
+    loadedUserId: null,
     profile: null,
     settings: {
       qris_url: '',
@@ -122,10 +123,9 @@
   function toast(msg, type = 'ok') {
     const stack = $('toastStack');
     if (!stack) return;
-    const tag = type === 'err' ? '[ERR]' : type === 'warn' ? '[WARN]' : '[OK]';
     const el = document.createElement('div');
     el.className = `toast ${type}`;
-    el.textContent = `${tag} ${msg}`;
+    el.textContent = msg;
     stack.appendChild(el);
     setTimeout(() => el.remove(), 3600);
   }
@@ -140,7 +140,7 @@
     return new Promise((r) => setTimeout(r, ms));
   }
 
-  async function copyText(text, label = 'Disalin') {
+  async function copyText(text, label = 'Berhasil disalin.') {
     try {
       await navigator.clipboard.writeText(text);
       toast(label, 'ok');
@@ -155,32 +155,62 @@
     }
   }
 
+  function openModal(id) {
+    const el = $(id);
+    if (!el) return;
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeModal(id) {
+    const el = $(id);
+    if (!el) return;
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+  }
+
   function openPromptModal({ title, label, placeholder = '', defaultValue = '' }) {
     return new Promise((resolve) => {
-      const overlay = $('promptOverlay');
       $('promptTitle').textContent = title;
       $('promptLabel').textContent = label;
       const input = $('promptInput');
       input.value = defaultValue;
       input.placeholder = placeholder;
-      overlay.classList.add('open');
-      overlay.setAttribute('aria-hidden', 'false');
-      setTimeout(() => input.focus(), 40);
+      openModal('promptOverlay');
+      setTimeout(() => input.focus(), 50);
 
-      const cleanup = (res) => {
-        overlay.classList.remove('open');
-        overlay.setAttribute('aria-hidden', 'true');
+      const done = (val) => {
+        closeModal('promptOverlay');
         $('promptConfirmBtn').onclick = null;
         $('promptCancelBtn').onclick = null;
-        resolve(res);
+        resolve(val);
       };
 
-      $('promptConfirmBtn').onclick = () => cleanup(input.value.trim());
-      $('promptCancelBtn').onclick = () => cleanup(null);
+      $('promptConfirmBtn').onclick = () => done(input.value.trim());
+      $('promptCancelBtn').onclick = () => done(null);
     });
   }
 
-  // ===== INITIALIZE SUPABASE =====
+  function openConfirmModal({ title = 'Konfirmasi', message, confirmText = 'Hapus' }) {
+    return new Promise((resolve) => {
+      $('confirmTitle').textContent = title;
+      $('confirmMessage').textContent = message;
+      $('confirmOkBtn').textContent = confirmText;
+      openModal('confirmOverlay');
+
+      const done = (ok) => {
+        closeModal('confirmOverlay');
+        $('confirmOkBtn').onclick = null;
+        $('confirmCancelBtn').onclick = null;
+        resolve(ok);
+      };
+
+      $('confirmOkBtn').onclick = () => done(true);
+      $('confirmCancelBtn').onclick = () => done(false);
+    });
+  }
+
+  // ===== SUPABASE INIT =====
   function initSupabase() {
     const missingCfg = !SUPABASE_URL || !SUPABASE_ANON_KEY ||
       SUPABASE_URL.includes('YOUR_SUPABASE_URL') ||
@@ -188,14 +218,14 @@
 
     if (missingCfg) {
       $('configWarning').hidden = false;
-      $('topbarStatus').className = 'badge err';
-      $('topbarStatus').textContent = 'NO CONFIG';
+      $('topbarStatus').className = 'status-pill err';
+      $('topbarStatus').textContent = 'Belum dikonfigurasi';
       return null;
     }
 
     if (!window.supabase?.createClient) {
       $('configWarning').hidden = false;
-      $('configWarning').textContent = '[ERR] SDK Supabase gagal dimuat. Periksa koneksi internet.';
+      $('configWarning').textContent = 'SDK Supabase gagal dimuat. Periksa koneksi internet lalu muat ulang.';
       return null;
     }
 
@@ -204,7 +234,7 @@
     });
   }
 
-  // ===== AUTH & PROFILE =====
+  // ===== SETTINGS & PROFILE =====
   async function loadSettings() {
     try {
       const { data, error } = await state.sb
@@ -266,7 +296,6 @@
   async function ensureProfile() {
     const { data, error } = await state.sb.rpc('ensure_profile');
     if (error) {
-      // Fallback baca langsung bila RPC belum diperbarui
       const { data: p, error: e2 } = await state.sb
         .from('profiles')
         .select('*')
@@ -284,12 +313,12 @@
     }
 
     $('sidebarUserLabel').textContent = getIdentity();
-    $('sidebarCredits').textContent = isAdmin() ? `${state.profile.credits} (FREE)` : String(state.profile.credits || 0);
+    $('sidebarCredits').textContent = isAdmin() ? `${state.profile.credits} (Gratis)` : String(state.profile.credits || 0);
     $('statCredits').textContent = String(state.profile.credits || 0);
 
     const roleBadge = $('sidebarRoleBadge');
-    roleBadge.textContent = isAdmin() ? 'ADMIN' : 'MEMBER';
-    roleBadge.className = isAdmin() ? 'badge ok' : 'badge warn';
+    roleBadge.textContent = isAdmin() ? 'Admin' : 'Member';
+    roleBadge.className = isAdmin() ? 'badge neutral' : 'badge';
 
     $('adminNavGroup').hidden = !isAdmin();
     $('btnExportCsv').hidden = !isAdmin();
@@ -323,7 +352,7 @@
       console.error('loadApps error:', err);
       toast(`Gagal memuat aplikasi: ${err.message}`, 'err');
       if (tbody) {
-        tbody.innerHTML = `<tr><td colspan="7" class="err">[ERR] Gagal memuat public.apps: ${esc(err.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--err);">Gagal memuat data public.apps: ${esc(err.message)}</td></tr>`;
       }
     }
   }
@@ -338,13 +367,14 @@
       if (error) throw error;
       state.licenses = Array.isArray(data) ? data : [];
       state.selectedLicenseIds.clear();
+      $('licCheckAll').checked = false;
       renderDashboard();
       renderLicenses();
-      renderApps(); // Perbarui counter jumlah lisensi per app
+      renderApps();
     } catch (err) {
       console.error('loadLicenses error:', err);
       toast(`Gagal memuat lisensi: ${err.message}`, 'err');
-      $('licTableBody').innerHTML = `<tr><td colspan="8" class="err">[ERR] ${esc(err.message)}</td></tr>`;
+      $('licTableBody').innerHTML = `<tr><td colspan="8" style="color:var(--err);">${esc(err.message)}</td></tr>`;
     }
   }
 
@@ -390,7 +420,7 @@
       renderUsers();
       if (state.adminTopups.length) renderAdminTopups();
     } catch (err) {
-      toast(`Gagal memuat daftar user: ${err.message}`, 'err');
+      toast(`Gagal memuat daftar pengguna: ${err.message}`, 'err');
     }
   }
 
@@ -447,10 +477,16 @@
   }
 
   function statusBadge(st) {
-    if (st === 'active' || st === 'approved') return `<span class="badge ok">${esc(st.toUpperCase())}</span>`;
-    if (st === 'pending') return `<span class="badge warn">PENDING</span>`;
-    if (st === 'revoked' || st === 'rejected' || st === 'expired') return `<span class="badge err">${esc(st.toUpperCase())}</span>`;
-    return `<span class="badge">${esc(st)}</span>`;
+    const map = {
+      active:   { cls: 'ok',      label: 'Aktif' },
+      approved: { cls: 'ok',      label: 'Disetujui' },
+      pending:  { cls: 'pending', label: 'Menunggu' },
+      revoked:  { cls: 'err',     label: 'Dicabut' },
+      rejected: { cls: 'err',     label: 'Ditolak' },
+      expired:  { cls: 'err',     label: 'Kedaluwarsa' }
+    };
+    const item = map[st] || { cls: '', label: st };
+    return `<span class="badge ${item.cls}">${esc(item.label)}</span>`;
   }
 
   function populateAppSelects() {
@@ -459,11 +495,11 @@
     const genApps = isAdmin() ? state.apps : state.apps.filter((a) => a.is_active !== false);
 
     if (genApps.length === 0) {
-      genSel.innerHTML = `<option value="">-- Belum ada aplikasi aktif --</option>`;
+      genSel.innerHTML = `<option value="">Belum ada aplikasi aktif</option>`;
     } else {
       genSel.innerHTML = genApps.map((a) => {
-        const tag = a.is_active === false ? ' [NONAKTIF]' : '';
-        return `<option value="${esc(a.id)}">${esc(a.name)} (${esc(a.key_prefix || 'RYUGA')})${tag}</option>`;
+        const suffix = a.is_active === false ? ' (Nonaktif)' : '';
+        return `<option value="${esc(a.id)}">${esc(a.name)} — ${esc(a.key_prefix || 'RYUGA')}${suffix}</option>`;
       }).join('');
       if (genApps.some((a) => a.id === prevGen)) genSel.value = prevGen;
     }
@@ -476,7 +512,7 @@
 
     const apiOpts = state.apps.length
       ? state.apps.map((a) => `<option value="${esc(a.id)}">${esc(a.name)} (${esc(a.slug)})</option>`).join('')
-      : `<option value="">-- Belum ada aplikasi --</option>`;
+      : `<option value="">Belum ada aplikasi</option>`;
 
     $('apiAppSelect').innerHTML = apiOpts;
     $('simAppSelect').innerHTML = apiOpts;
@@ -496,18 +532,18 @@
     const recent = state.licenses.slice(0, 6);
     const body = $('dashRecentBody');
     if (recent.length === 0) {
-      body.innerHTML = `<tr><td colspan="5" class="dim">Belum ada lisensi. Mulai di menu generate-key.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="5" class="muted">Belum ada lisensi. Mulai buat key melalui menu Generate Key.</td></tr>`;
       return;
     }
     body.innerHTML = recent.map((l) => {
       const app = getAppById(l.app_id);
       return `
         <tr>
-          <td class="green">${esc(l.license_key)}</td>
+          <td class="mono">${esc(l.license_key)}</td>
           <td>${esc(app?.name || '-')}</td>
           <td>${esc(l.duration_days)} hari</td>
           <td>${statusBadge(effectiveStatus(l))}</td>
-          <td class="dim">${esc(formatDate(l.expires_at))}</td>
+          <td class="muted">${esc(formatDate(l.expires_at))}</td>
         </tr>
       `;
     }).join('');
@@ -520,16 +556,15 @@
     grid.innerHTML = days.map((d) => {
       const cost = getCreditCost(d);
       return `
-        <button type="button" class="pack-card ${d === selected ? 'active' : ''}" data-days="${d}">
-          <div class="pack-qty">${d} Hari</div>
-          <div class="pack-price">${cost} kredit</div>
-          <div class="pack-meta">${isAdmin() ? 'Admin: Gratis' : `~${formatRupiah(Math.round((cost * 2500)))}`}</div>
+        <button type="button" class="option-card ${d === selected ? 'active' : ''}" data-days="${d}">
+          <div class="option-title">${d} Hari</div>
+          <div class="option-price">${isAdmin() ? 'Gratis' : `${cost} kredit`}</div>
+          <div class="option-meta">${isAdmin() ? 'Akses admin' : `Setara ~${formatRupiah(cost * 2500)}`}</div>
         </button>
       `;
     }).join('');
 
-    const extSel = $('extendDaysSelect');
-    extSel.innerHTML = days.map((d) => {
+    $('extendDaysSelect').innerHTML = days.map((d) => {
       const cost = getCreditCost(d);
       return `<option value="${d}">${d} hari (${isAdmin() ? 'gratis' : `${cost} kredit`})</option>`;
     }).join('');
@@ -541,7 +576,7 @@
     const bal = Number(state.profile?.credits || 0);
     const after = bal - cost;
 
-    $('genCostPreview').textContent = isAdmin() ? '0 kredit (ADMIN)' : `${cost} kredit`;
+    $('genCostPreview').textContent = isAdmin() ? 'Gratis (Admin)' : `${cost} kredit`;
     $('genBalanceAfter').textContent = isAdmin() ? `${bal} kredit` : `${after} kredit`;
 
     const warn = $('genWarning');
@@ -549,13 +584,13 @@
     const hasApp = Boolean($('genAppSelect').value);
 
     if (!hasApp) {
-      setInlineMsg(warn, '[WARN] Pilih atau tambahkan aplikasi terlebih dahulu.', 'err');
+      setInlineMsg(warn, 'Tambahkan atau pilih aplikasi aktif terlebih dahulu.', 'err');
       btn.disabled = true;
     } else if (state.settings.maintenance_mode && !isAdmin()) {
-      setInlineMsg(warn, '[WARN] Sistem sedang maintenance.', 'err');
+      setInlineMsg(warn, 'Sistem sedang maintenance. Silakan coba lagi nanti.', 'err');
       btn.disabled = true;
     } else if (!isAdmin() && after < 0) {
-      setInlineMsg(warn, `[ERR] Kredit tidak cukup. Silakan top-up minimal 2 kredit.`, 'err');
+      setInlineMsg(warn, 'Saldo kredit tidak cukup. Silakan top-up minimal 2 kredit.', 'err');
       btn.disabled = true;
     } else {
       setInlineMsg(warn, '', '');
@@ -582,10 +617,10 @@
 
   function renderLicenses() {
     const rows = getFilteredLicenses();
-    $('licCountInfo').textContent = `${rows.length} items`;
+    $('licCountInfo').textContent = `${rows.length} lisensi`;
     const body = $('licTableBody');
     if (rows.length === 0) {
-      body.innerHTML = `<tr><td colspan="8" class="dim">Tidak ada lisensi cocok filter.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="8" class="muted">Tidak ada lisensi yang cocok dengan filter.</td></tr>`;
       updateBulkBar();
       return;
     }
@@ -598,19 +633,19 @@
       return `
         <tr>
           <td class="col-check"><input type="checkbox" class="lic-row-check" data-id="${esc(l.id)}" ${checked} /></td>
-          <td class="green">${esc(l.license_key)}</td>
+          <td class="mono">${esc(l.license_key)}</td>
           <td>${esc(app?.name || '-')}</td>
           <td>${statusBadge(st)}</td>
-          <td class="dim">${hwidCount}/${esc(l.max_devices || 1)}</td>
-          <td class="dim">${esc(formatDate(l.expires_at))}</td>
-          <td class="dim">${esc(l.note || '-')}</td>
+          <td class="muted">${hwidCount}/${esc(l.max_devices || 1)}</td>
+          <td class="muted">${esc(formatDate(l.expires_at))}</td>
+          <td class="muted">${esc(l.note || '-')}</td>
           <td>
             <div class="row-actions">
-              <button type="button" class="btn btn-sm" data-action="copy-key" data-key="${esc(l.license_key)}">[CP]</button>
-              <button type="button" class="btn btn-sm" data-action="extend-key" data-id="${esc(l.id)}" data-key="${esc(l.license_key)}">[+D]</button>
-              <button type="button" class="btn btn-sm" data-action="reset-hwid" data-id="${esc(l.id)}">[RST]</button>
-              <button type="button" class="btn btn-sm" data-action="revoke-key" data-id="${esc(l.id)}" data-status="${esc(st)}">${st === 'revoked' ? '[ON]' : '[RVK]'}</button>
-              ${isAdmin() ? `<button type="button" class="btn btn-sm btn-danger" data-action="delete-key" data-id="${esc(l.id)}">[RM]</button>` : ''}
+              <button type="button" class="btn btn-xs" data-action="copy-key" data-key="${esc(l.license_key)}">Salin</button>
+              <button type="button" class="btn btn-xs" data-action="extend-key" data-id="${esc(l.id)}" data-key="${esc(l.license_key)}">Perpanjang</button>
+              <button type="button" class="btn btn-xs" data-action="reset-hwid" data-id="${esc(l.id)}">Reset HWID</button>
+              <button type="button" class="btn btn-xs" data-action="revoke-key" data-id="${esc(l.id)}" data-status="${esc(st)}">${st === 'revoked' ? 'Aktifkan' : 'Cabut'}</button>
+              ${isAdmin() ? `<button type="button" class="btn btn-xs btn-ghost-danger" data-action="delete-key" data-id="${esc(l.id)}">Hapus</button>` : ''}
             </div>
           </td>
         </tr>
@@ -632,11 +667,11 @@
       const price = calcCreditPriceIDR(pkg.qty);
       const unit = Math.round(price / pkg.qty);
       return `
-        <button type="button" class="pack-card" data-qty="${pkg.qty}">
-          ${pkg.tag ? `<span class="pack-tag">${esc(pkg.tag)}</span>` : ''}
-          <div class="pack-qty">${pkg.qty} Kredit</div>
-          <div class="pack-price">${formatRupiah(price)}</div>
-          <div class="pack-meta">${formatRupiah(unit)}/kr | ${esc(pkg.note)}</div>
+        <button type="button" class="option-card" data-qty="${pkg.qty}">
+          ${pkg.tag ? `<span class="option-tag">${esc(pkg.tag)}</span>` : ''}
+          <div class="option-title">${pkg.qty} Kredit</div>
+          <div class="option-price">${formatRupiah(price)}</div>
+          <div class="option-meta">${formatRupiah(unit)}/kredit · ${esc(pkg.note)}</div>
         </button>
       `;
     }).join('');
@@ -649,12 +684,12 @@
     const qty = Math.floor(Number(input.value));
     const price = calcCreditPriceIDR(qty);
 
-    $('creditPackGrid').querySelectorAll('.pack-card').forEach((el) => {
+    $('creditPackGrid').querySelectorAll('.option-card').forEach((el) => {
       el.classList.toggle('active', Number(el.dataset.qty) === qty);
     });
 
     if (price === null) {
-      setInlineMsg($('topupError'), `[ERR] Minimal pembelian adalah ${MIN_CREDIT_PURCHASE} kredit.`, 'err');
+      setInlineMsg($('topupError'), `Minimal pembelian adalah ${MIN_CREDIT_PURCHASE} kredit.`, 'err');
       $('topupTotalDisplay').textContent = '-';
       $('btnSubmitTopup').disabled = true;
       return;
@@ -669,17 +704,17 @@
   function renderMyTopups() {
     const body = $('myTopupBody');
     if (!state.myTopups.length) {
-      body.innerHTML = `<tr><td colspan="6" class="dim">Belum ada permintaan top-up.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="6" class="muted">Belum ada permintaan top-up.</td></tr>`;
       return;
     }
     body.innerHTML = state.myTopups.map((t) => `
       <tr>
-        <td class="dim">${esc(formatDate(t.created_at))}</td>
-        <td class="green">${esc(t.credits)}</td>
+        <td class="muted">${esc(formatDate(t.created_at))}</td>
+        <td><strong>${esc(t.credits)}</strong></td>
         <td>${esc(formatRupiah(t.amount_idr))}</td>
-        <td class="cyan">${esc(t.transfer_note || '-')}</td>
+        <td class="mono small">${esc(t.transfer_note || '-')}</td>
         <td>${statusBadge(t.status)}</td>
-        <td class="dim">${esc(t.admin_note || '-')}</td>
+        <td class="muted">${esc(t.admin_note || '-')}</td>
       </tr>
     `).join('');
   }
@@ -690,7 +725,7 @@
     if (!tbody) return;
 
     if (state.apps.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" class="dim">Belum ada aplikasi di public.apps. Tambahkan lewat form di atas.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="muted">Belum ada aplikasi terdaftar. Tambahkan melalui form di atas.</td></tr>`;
       return;
     }
 
@@ -701,17 +736,17 @@
       return `
         <tr class="${flash}">
           <td><strong>${esc(a.name)}</strong></td>
-          <td class="cyan">${esc(a.slug)}</td>
-          <td class="green">${esc(a.key_prefix || 'RYUGA')}</td>
-          <td class="dim">${esc(a.version || '1.0.0')}</td>
+          <td class="mono small">${esc(a.slug)}</td>
+          <td class="mono small">${esc(a.key_prefix || 'RYUGA')}</td>
+          <td class="muted">${esc(a.version || '1.0.0')}</td>
           <td>${count}</td>
-          <td>${active ? '<span class="badge ok">AKTIF</span>' : '<span class="badge err">NONAKTIF</span>'}</td>
+          <td>${active ? '<span class="badge ok">Aktif</span>' : '<span class="badge err">Nonaktif</span>'}</td>
           <td>
             <div class="row-actions">
-              <button type="button" class="btn btn-sm" data-app-act="api" data-id="${esc(a.id)}">[API]</button>
-              <button type="button" class="btn btn-sm" data-app-act="edit" data-id="${esc(a.id)}">[ED]</button>
-              <button type="button" class="btn btn-sm" data-app-act="toggle" data-id="${esc(a.id)}">${active ? '[OFF]' : '[ON]'}</button>
-              <button type="button" class="btn btn-sm btn-danger" data-app-act="delete" data-id="${esc(a.id)}">[RM]</button>
+              <button type="button" class="btn btn-xs" data-app-act="api" data-id="${esc(a.id)}">Snippet</button>
+              <button type="button" class="btn btn-xs" data-app-act="edit" data-id="${esc(a.id)}">Edit</button>
+              <button type="button" class="btn btn-xs" data-app-act="toggle" data-id="${esc(a.id)}">${active ? 'Nonaktifkan' : 'Aktifkan'}</button>
+              <button type="button" class="btn btn-xs btn-ghost-danger" data-app-act="delete" data-id="${esc(a.id)}">Hapus</button>
             </div>
           </td>
         </tr>
@@ -733,7 +768,7 @@
     const sampleKey = `${prefix}-XXXX-XXXX-XXXX-XXXX`;
 
     const snippets = {
-      proxy: `// Rekomendasi produksi (aman — URL & key Supabase tersimpan di Env Netlify)
+      proxy: `// Direkomendasikan untuk produksi (key Supabase tersimpan di Env Netlify)
 const res = await fetch("${proxyUrl}", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -794,7 +829,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
   function renderAdminTopups() {
     const body = $('adminTopupBody');
     if (!state.adminTopups.length) {
-      body.innerHTML = `<tr><td colspan="7" class="dim">Antrean kosong.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="7" class="muted">Antrean kosong.</td></tr>`;
       return;
     }
     body.innerHTML = state.adminTopups.map((t) => {
@@ -802,19 +837,19 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       const label = u ? (u.username || u.email) : t.user_id.slice(0, 8);
       return `
         <tr>
-          <td class="dim">${esc(formatDate(t.created_at))}</td>
-          <td>${esc(label)}</td>
-          <td class="green">${esc(t.credits)}</td>
+          <td class="muted">${esc(formatDate(t.created_at))}</td>
+          <td><strong>${esc(label)}</strong></td>
+          <td>${esc(t.credits)}</td>
           <td>${esc(formatRupiah(t.amount_idr))}</td>
-          <td class="cyan">${esc(t.transfer_note || '-')}</td>
+          <td class="mono small">${esc(t.transfer_note || '-')}</td>
           <td>${statusBadge(t.status)}</td>
           <td>
             ${t.status === 'pending' ? `
               <div class="row-actions">
-                <button type="button" class="btn btn-sm btn-primary" data-topup-act="approve" data-id="${esc(t.id)}">[OK]</button>
-                <button type="button" class="btn btn-sm btn-danger" data-topup-act="reject" data-id="${esc(t.id)}">[X]</button>
+                <button type="button" class="btn btn-xs btn-primary" data-topup-act="approve" data-id="${esc(t.id)}">Setujui</button>
+                <button type="button" class="btn btn-xs btn-ghost-danger" data-topup-act="reject" data-id="${esc(t.id)}">Tolak</button>
               </div>
-            ` : `<span class="dim">${esc(t.admin_note || 'selesai')}</span>`}
+            ` : `<span class="muted">${esc(t.admin_note || 'Selesai')}</span>`}
           </td>
         </tr>
       `;
@@ -829,21 +864,21 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
     });
     const body = $('usersTableBody');
     if (!list.length) {
-      body.innerHTML = `<tr><td colspan="6" class="dim">Pengguna tidak ditemukan.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="6" class="muted">Pengguna tidak ditemukan.</td></tr>`;
       return;
     }
     body.innerHTML = list.map((u) => `
       <tr>
         <td><strong>${esc(u.username || '-')}</strong></td>
-        <td class="dim">${esc(u.email || '-')}</td>
-        <td>${u.role === 'admin' ? '<span class="badge ok">ADMIN</span>' : '<span class="badge">MEMBER</span>'}</td>
-        <td class="green">${esc(u.credits || 0)}</td>
-        <td>${u.is_banned ? '<span class="badge err">BANNED</span>' : '<span class="badge ok">AKTIF</span>'}</td>
+        <td class="muted">${esc(u.email || '-')}</td>
+        <td>${u.role === 'admin' ? '<span class="badge neutral">Admin</span>' : '<span class="badge">Member</span>'}</td>
+        <td>${esc(u.credits || 0)}</td>
+        <td>${u.is_banned ? '<span class="badge err">Diblokir</span>' : '<span class="badge ok">Aktif</span>'}</td>
         <td>
           <div class="row-actions">
-            <button type="button" class="btn btn-sm" data-user-act="credit" data-id="${esc(u.id)}" data-label="${esc(u.username || u.email)}">[CR]</button>
-            <button type="button" class="btn btn-sm" data-user-act="role" data-id="${esc(u.id)}" data-role="${esc(u.role)}">${u.role === 'admin' ? '[->MBR]' : '[->ADM]'}</button>
-            <button type="button" class="btn btn-sm btn-danger" data-user-act="ban" data-id="${esc(u.id)}" data-banned="${u.is_banned ? '1' : '0'}">${u.is_banned ? '[UNBAN]' : '[BAN]'}</button>
+            <button type="button" class="btn btn-xs" data-user-act="credit" data-id="${esc(u.id)}" data-label="${esc(u.username || u.email)}">Atur Kredit</button>
+            <button type="button" class="btn btn-xs" data-user-act="role" data-id="${esc(u.id)}" data-role="${esc(u.role)}">${u.role === 'admin' ? 'Jadikan Member' : 'Jadikan Admin'}</button>
+            <button type="button" class="btn btn-xs btn-ghost-danger" data-user-act="ban" data-id="${esc(u.id)}" data-banned="${u.is_banned ? '1' : '0'}">${u.is_banned ? 'Buka Blokir' : 'Blokir'}</button>
           </div>
         </td>
       </tr>
@@ -853,15 +888,15 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
   function renderBlacklist() {
     const body = $('blacklistBody');
     if (!state.blacklist.length) {
-      body.innerHTML = `<tr><td colspan="4" class="dim">Tidak ada HWID diblokir.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="4" class="muted">Tidak ada HWID yang diblokir.</td></tr>`;
       return;
     }
     body.innerHTML = state.blacklist.map((b) => `
       <tr>
-        <td class="err">${esc(b.hwid)}</td>
-        <td class="dim">${esc(b.reason || '-')}</td>
-        <td class="dim">${esc(formatDate(b.created_at))}</td>
-        <td><button type="button" class="btn btn-sm" data-bl-del="${esc(b.id)}">[RM]</button></td>
+        <td class="mono small">${esc(b.hwid)}</td>
+        <td class="muted">${esc(b.reason || '-')}</td>
+        <td class="muted">${esc(formatDate(b.created_at))}</td>
+        <td><button type="button" class="btn btn-xs btn-ghost-danger" data-bl-del="${esc(b.id)}">Hapus</button></td>
       </tr>
     `).join('');
   }
@@ -874,63 +909,43 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
     });
     const body = $('logsTableBody');
     if (!list.length) {
-      body.innerHTML = `<tr><td colspan="5" class="dim">Belum ada log.</td></tr>`;
+      body.innerHTML = `<tr><td colspan="5" class="muted">Belum ada catatan aktivitas.</td></tr>`;
       return;
     }
     body.innerHTML = list.map((l) => `
       <tr>
-        <td class="dim">${esc(formatDate(l.created_at))}</td>
-        <td class="cyan">${esc(l.actor_label || '-')}</td>
-        <td class="green">${esc(l.action || '-')}</td>
-        <td>${esc(l.target || '-')}</td>
-        <td class="dim">${esc(JSON.stringify(l.details || {}))}</td>
+        <td class="muted">${esc(formatDate(l.created_at))}</td>
+        <td>${esc(l.actor_label || '-')}</td>
+        <td><span class="badge">${esc(l.action || '-')}</span></td>
+        <td class="mono small">${esc(l.target || '-')}</td>
+        <td class="muted small mono">${esc(JSON.stringify(l.details || {}))}</td>
       </tr>
     `).join('');
   }
 
-  // ===== TERMUX ANIMATION FOR GENERATE KEY =====
-  function makeAsciiBar(percent, width = 22) {
-    const filled = Math.round((percent / 100) * width);
-    return '[' + '#'.repeat(filled) + '.'.repeat(Math.max(0, width - filled)) + `] ${String(percent).padStart(3, ' ')}%`;
-  }
+  // ===== MODAL GENERATE KEY (CLEAN SAAS) =====
+  async function runGenerateFlow({ appId, appName, durationDays, maxDevices, note }) {
+    const badge = $('genModalBadge');
+    const bar = $('genModalProgressBar');
+    const stageText = $('genModalStageText');
+    const progWrap = $('genModalProgressWrap');
+    const resultBox = $('genModalResultBox');
+    const errorBox = $('genModalErrorBox');
+    const copyBtn = $('genModalCopyBtn');
+    const closeBtn = $('genModalCloseBtn');
 
-  function scrambleText(target) {
-    const pool = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
-    return target.split('').map((c) => (c === '-' || c === '_' ? c : pool[Math.floor(Math.random() * pool.length)])).join('');
-  }
-
-  async function runTermuxGenerate({ appId, appName, appSlug, durationDays, maxDevices, note }) {
-    const overlay = $('termuxOverlay');
-    const screen = $('termuxScreen');
-    const badge = $('termuxStatusBadge');
-    const copyBtn = $('termuxCopyKeyBtn');
-    const closeBtn = $('termuxCloseBtn');
-    const cost = isAdmin() ? 0 : getCreditCost(durationDays);
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    screen.innerHTML = '';
+    $('genModalTitle').textContent = 'Membuat Lisensi';
+    badge.className = 'badge pending';
+    badge.textContent = 'Memproses';
+    progWrap.hidden = false;
+    resultBox.hidden = true;
+    errorBox.hidden = true;
     copyBtn.hidden = true;
     closeBtn.disabled = true;
-    badge.className = 'badge warn';
-    badge.textContent = 'RUNNING';
-    $('termuxTitle').textContent = `termux — keygen (${appSlug || 'app'})`;
-    overlay.classList.add('open');
-    overlay.setAttribute('aria-hidden', 'false');
+    bar.style.width = '18%';
+    stageText.textContent = `Memvalidasi aplikasi ${appName}...`;
+    openModal('genModalOverlay');
 
-    const line = (txt, cls = '') => {
-      const p = document.createElement('p');
-      p.className = `term-line ${cls}`;
-      p.textContent = txt;
-      screen.appendChild(p);
-      screen.scrollTop = screen.scrollHeight;
-      return p;
-    };
-
-    line(`$ ./ryuga-keygen --app="${appSlug}" --days=${durationDays} --devices=${maxDevices}`, 'info');
-    if (!reduced) await sleep(120);
-    line(`[*] Target: ${appName} | Cost: ${cost} kredit`, 'dim');
-
-    // Jalankan RPC paralel dengan animasi terminal
     const rpcPromise = state.sb.rpc('generate_key', {
       p_app_id: appId,
       p_duration_days: durationDays,
@@ -938,77 +953,56 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       p_max_devices: maxDevices
     });
 
-    if (!reduced) await sleep(140);
-    line('[*] Initializing entropy pool /dev/urandom ...', 'dim');
-    const bar = line(makeAsciiBar(10), 'info');
-    for (const pct of [24, 42, 60, 78, 88]) {
-      if (reduced) break;
-      await sleep(95);
-      bar.textContent = makeAsciiBar(pct);
-    }
+    await sleep(180);
+    bar.style.width = '58%';
+    stageText.textContent = 'Membuat license key unik dan menyimpan ke database...';
 
     const { data, error } = await rpcPromise;
+    bar.style.width = '100%';
+
     if (error) {
-      bar.textContent = makeAsciiBar(100);
+      progWrap.hidden = true;
+      errorBox.hidden = false;
+      errorBox.textContent = error.message;
+      $('genModalTitle').textContent = 'Gagal Membuat Lisensi';
       badge.className = 'badge err';
-      badge.textContent = 'EXIT 1';
-      line(`[ERR] ${error.message}`, 'err');
-      line('Process exited with status 1.', 'dim');
+      badge.textContent = 'Gagal';
       closeBtn.disabled = false;
-      closeBtn.onclick = () => closeTermuxModal();
       toast(error.message, 'err');
       return;
     }
 
-    bar.textContent = makeAsciiBar(100);
-    line('[OK] Transaction committed in Supabase RPC.', 'ok');
-
+    await sleep(150);
+    progWrap.hidden = true;
+    resultBox.hidden = false;
     const finalKey = data?.license_key || '';
-    const keyBox = document.createElement('div');
-    keyBox.className = 'term-key-box';
-    screen.appendChild(keyBox);
-
-    if (!reduced) {
-      for (let i = 0; i < 8; i++) {
-        keyBox.textContent = scrambleText(finalKey);
-        screen.scrollTop = screen.scrollHeight;
-        await sleep(45);
-      }
-    }
-    keyBox.textContent = finalKey;
-
-    line(`[OK] Expires: ${formatDate(data?.expires_at)}`, 'ok');
-    line(`[OK] Remaining credits: ${data?.credits_remaining ?? '-'}`, 'info');
-    line('Process exited with status 0.', 'dim');
-
+    $('genModalTitle').textContent = 'Lisensi Berhasil Dibuat';
     badge.className = 'badge ok';
-    badge.textContent = 'EXIT 0';
+    badge.textContent = 'Selesai';
+    $('genModalKeyValue').textContent = finalKey;
+    $('genModalMetaApp').textContent = data?.app_name || appName;
+    $('genModalMetaExp').textContent = formatDate(data?.expires_at);
+    $('genModalMetaBal').textContent = isAdmin() ? 'Gratis (Admin)' : `${data?.credits_remaining ?? '-'} kredit`;
     copyBtn.hidden = false;
-    copyBtn.onclick = () => copyText(finalKey, `Key disalin: ${finalKey}`);
+    copyBtn.onclick = () => copyText(finalKey, 'License key berhasil disalin.');
     closeBtn.disabled = false;
-    closeBtn.onclick = () => closeTermuxModal();
 
-    // Refresh saldo, lisensi, dan log di background
+    toast('License key baru berhasil dibuat.');
     await Promise.all([ensureProfile(), loadLicenses(), isAdmin() ? loadLogs() : Promise.resolve()]);
-  }
-
-  function closeTermuxModal() {
-    $('termuxOverlay').classList.remove('open');
-    $('termuxOverlay').setAttribute('aria-hidden', 'true');
   }
 
   // ===== NAVIGATION =====
   function switchView(viewName) {
-    if (!VIEW_PATHS[viewName]) viewName = 'dashboard';
+    if (!VIEW_META[viewName]) viewName = 'dashboard';
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.view === viewName));
     $(`view-${viewName}`)?.classList.add('active');
-    $('topbarPath').textContent = VIEW_PATHS[viewName];
+    $('topbarTitle').textContent = VIEW_META[viewName].title;
+    $('topbarSubtitle').textContent = VIEW_META[viewName].subtitle;
 
     $('sidebar').classList.remove('open');
     $('sidebarBackdrop').classList.remove('open');
 
-    // Segarkan data penting saat berpindah tab agar tidak pernah basi
     if (viewName === 'apps') loadApps();
     if (viewName === 'licenses') loadLicenses();
     if (viewName === 'topup') loadMyTopups();
@@ -1026,8 +1020,8 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
     $('appVersion').value = '1.0.0';
     $('appDesc').value = '';
     $('appActive').checked = true;
-    $('appFormTitle').textContent = 'apps --create';
-    $('btnSaveApp').textContent = '[>>] Simpan Aplikasi';
+    $('appFormTitle').textContent = 'Tambah Aplikasi';
+    $('btnSaveApp').textContent = 'Simpan Aplikasi';
     $('btnResetAppForm').hidden = true;
     state.slugTouched = false;
   }
@@ -1048,12 +1042,14 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
     URL.revokeObjectURL(a.href);
   }
 
-  // ===== EVENT BINDINGS =====
+  // ===== EVENTS =====
   function bindEvents() {
     // Auth tabs
     $('tabLogin').onclick = () => {
       $('tabLogin').classList.add('active');
       $('tabRegister').classList.remove('active');
+      $('tabLogin').setAttribute('aria-selected', 'true');
+      $('tabRegister').setAttribute('aria-selected', 'false');
       $('loginForm').hidden = false;
       $('registerForm').hidden = true;
       setInlineMsg($('authMsg'), '', '');
@@ -1061,6 +1057,8 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
     $('tabRegister').onclick = () => {
       $('tabRegister').classList.add('active');
       $('tabLogin').classList.remove('active');
+      $('tabRegister').setAttribute('aria-selected', 'true');
+      $('tabLogin').setAttribute('aria-selected', 'false');
       $('registerForm').hidden = false;
       $('loginForm').hidden = true;
       setInlineMsg($('authMsg'), '', '');
@@ -1069,12 +1067,12 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
     $('loginForm').onsubmit = async (e) => {
       e.preventDefault();
       if (!state.sb) return;
-      setInlineMsg($('authMsg'), '[*] Authenticating...', 'ok');
+      setInlineMsg($('authMsg'), 'Memverifikasi akun...', 'ok');
       const { error } = await state.sb.auth.signInWithPassword({
         email: $('loginEmail').value.trim(),
         password: $('loginPassword').value
       });
-      if (error) setInlineMsg($('authMsg'), `[ERR] ${error.message}`, 'err');
+      if (error) setInlineMsg($('authMsg'), error.message, 'err');
     };
 
     $('registerForm').onsubmit = async (e) => {
@@ -1082,10 +1080,10 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       if (!state.sb) return;
       await loadSettings();
       if (!state.settings.allow_registration) {
-        setInlineMsg($('authMsg'), '[ERR] Registrasi member baru sedang ditutup oleh admin.', 'err');
+        setInlineMsg($('authMsg'), 'Registrasi member baru sedang ditutup oleh admin.', 'err');
         return;
       }
-      setInlineMsg($('authMsg'), '[*] Creating account...', 'ok');
+      setInlineMsg($('authMsg'), 'Membuat akun...', 'ok');
       const { data, error } = await state.sb.auth.signUp({
         email: $('regEmail').value.trim(),
         password: $('regPassword').value,
@@ -1097,24 +1095,28 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
         }
       });
       if (error) {
-        setInlineMsg($('authMsg'), `[ERR] ${error.message}`, 'err');
+        setInlineMsg($('authMsg'), error.message, 'err');
         return;
       }
       if (!data.session) {
-        setInlineMsg($('authMsg'), '[OK] Akun dibuat. Cek email konfirmasi (atau matikan Confirm Email di Supabase Auth).', 'ok');
+        setInlineMsg($('authMsg'), 'Akun dibuat. Cek email konfirmasi (atau matikan Confirm Email di Supabase Auth).', 'ok');
       } else {
-        setInlineMsg($('authMsg'), '[OK] Registrasi berhasil, masuk ke panel...', 'ok');
+        setInlineMsg($('authMsg'), 'Registrasi berhasil. Membuka panel...', 'ok');
       }
     };
 
-    // Nav & mobile drawer
+    // Navigation & toggleable sidebar (desktop collapse + mobile drawer)
     $('navList').addEventListener('click', (e) => {
       const btn = e.target.closest('.nav-item');
       if (btn) switchView(btn.dataset.view);
     });
     $('btnMenuToggle').onclick = () => {
-      $('sidebar').classList.toggle('open');
-      $('sidebarBackdrop').classList.toggle('open');
+      if (window.matchMedia('(max-width: 960px)').matches) {
+        $('sidebar').classList.toggle('open');
+        $('sidebarBackdrop').classList.toggle('open');
+      } else {
+        $('appShell').classList.toggle('sidebar-collapsed');
+      }
     };
     $('sidebarBackdrop').onclick = () => {
       $('sidebar').classList.remove('open');
@@ -1124,13 +1126,27 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       await state.sb?.auth.signOut();
     };
 
-    // Dashboard quick actions
+    // Escape closes simple modals
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      closeModal('extendOverlay');
+      closeModal('creditOverlay');
+      if ($('promptOverlay').classList.contains('open')) $('promptCancelBtn').click();
+      if ($('confirmOverlay').classList.contains('open')) $('confirmCancelBtn').click();
+      if ($('genModalOverlay').classList.contains('open') && !$('genModalCloseBtn').disabled) {
+        closeModal('genModalOverlay');
+      }
+    });
+
+    $('genModalCloseBtn').onclick = () => closeModal('genModalOverlay');
+
+    // Quick actions
     $('dashQuickGen').onclick = () => switchView('generate');
     $('dashQuickTopup').onclick = () => switchView('topup');
 
     // Generate Key
     $('genDurationGrid').addEventListener('click', (e) => {
-      const card = e.target.closest('.pack-card');
+      const card = e.target.closest('.option-card');
       if (!card) return;
       $('genDurationSelect').value = card.dataset.days;
       renderDurationPacks();
@@ -1139,23 +1155,21 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
     $('genAppSelect').onchange = updateGeneratePreview;
     $('genForm').onsubmit = async (e) => {
       e.preventDefault();
-      const appId = $('genAppSelect').value;
-      const app = getAppById(appId);
+      const app = getAppById($('genAppSelect').value);
       if (!app) {
         toast('Pilih aplikasi terlebih dahulu.', 'err');
         return;
       }
-      await runTermuxGenerate({
+      await runGenerateFlow({
         appId: app.id,
         appName: app.name,
-        appSlug: app.slug,
         durationDays: Number($('genDurationSelect').value),
         maxDevices: Math.max(1, Number($('genMaxDevices').value || 1)),
         note: $('genNote').value.trim()
       });
     };
 
-    // Licenses filter & actions
+    // Licenses
     $('licSearch').oninput = renderLicenses;
     $('licAppFilter').onchange = renderLicenses;
     $('licStatusFilter').onchange = renderLicenses;
@@ -1183,63 +1197,83 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       const { action, id, key, status } = btn.dataset;
 
       if (action === 'copy-key') {
-        await copyText(key, `Key disalin: ${key}`);
+        await copyText(key, 'License key disalin.');
       } else if (action === 'extend-key') {
         $('extendLicId').value = id;
         $('extendLicKey').textContent = key;
         const days = Number($('extendDaysSelect').value || 1);
-        $('extendCostInfo').textContent = isAdmin() ? 'Admin: Gratis' : `Biaya: ${getCreditCost(days)} kredit`;
-        $('extendOverlay').classList.add('open');
+        $('extendCostInfo').textContent = isAdmin() ? 'Gratis untuk akun admin.' : `Biaya: ${getCreditCost(days)} kredit`;
+        openModal('extendOverlay');
       } else if (action === 'reset-hwid') {
         const { error } = await state.sb.rpc('reset_device', { p_license_id: id });
         if (error) return toast(error.message, 'err');
         toast('HWID berhasil direset.');
-        await loadLicenses();
+        await Promise.all([loadLicenses(), isAdmin() ? loadLogs() : Promise.resolve()]);
       } else if (action === 'revoke-key') {
         let reason = '';
         if (status !== 'revoked') {
-          const res = await openPromptModal({ title: 'revoke-key', label: 'alasan pencabutan (opsional):', placeholder: 'pelanggaran / refund' });
+          const res = await openPromptModal({
+            title: 'Cabut Lisensi',
+            label: 'Alasan pencabutan (opsional)',
+            placeholder: 'Contoh: refund atau pelanggaran'
+          });
           if (res === null) return;
           reason = res;
         }
         const { error } = await state.sb.rpc('revoke_key', { p_license_id: id, p_reason: reason });
         if (error) return toast(error.message, 'err');
         toast(status === 'revoked' ? 'Lisensi diaktifkan kembali.' : 'Lisensi berhasil dicabut.');
-        await loadLicenses();
+        await Promise.all([loadLicenses(), isAdmin() ? loadLogs() : Promise.resolve()]);
       } else if (action === 'delete-key') {
-        if (!confirm('Hapus lisensi ini secara permanen?')) return;
+        const ok = await openConfirmModal({
+          title: 'Hapus Lisensi',
+          message: 'Lisensi ini akan dihapus permanen dan tidak dapat dipulihkan.',
+          confirmText: 'Hapus Permanen'
+        });
+        if (!ok) return;
         const { error } = await state.sb.rpc('delete_license', { p_license_id: id });
         if (error) return toast(error.message, 'err');
         toast('Lisensi dihapus.');
-        await loadLicenses();
+        await Promise.all([loadLicenses(), isAdmin() ? loadLogs() : Promise.resolve()]);
       }
     });
 
     $('btnBulkRevoke').onclick = async () => {
       const ids = Array.from(state.selectedLicenseIds);
       if (!ids.length) return;
+      let failed = 0;
       for (const id of ids) {
-        await state.sb.rpc('revoke_key', { p_license_id: id, p_reason: 'bulk action' });
+        const { error } = await state.sb.rpc('revoke_key', { p_license_id: id, p_reason: 'Aksi massal' });
+        if (error) failed++;
       }
-      toast(`${ids.length} lisensi diproses.`);
-      await loadLicenses();
-    };
-    $('btnBulkDelete').onclick = async () => {
-      if (!isAdmin()) return;
-      const ids = Array.from(state.selectedLicenseIds);
-      if (!ids.length || !confirm(`Hapus permanen ${ids.length} lisensi?`)) return;
-      for (const id of ids) {
-        await state.sb.rpc('delete_license', { p_license_id: id });
-      }
-      toast(`${ids.length} lisensi dihapus.`);
+      toast(failed ? `${ids.length - failed} berhasil, ${failed} gagal.` : `${ids.length} lisensi berhasil diperbarui.`, failed ? 'warn' : 'ok');
       await loadLicenses();
     };
 
-    // Extend modal
-    $('btnCloseExtend').onclick = () => $('extendOverlay').classList.remove('open');
+    $('btnBulkDelete').onclick = async () => {
+      if (!isAdmin()) return;
+      const ids = Array.from(state.selectedLicenseIds);
+      if (!ids.length) return;
+      const ok = await openConfirmModal({
+        title: 'Hapus Massal',
+        message: `Hapus permanen ${ids.length} lisensi yang dipilih?`,
+        confirmText: `Hapus ${ids.length} Lisensi`
+      });
+      if (!ok) return;
+      let failed = 0;
+      for (const id of ids) {
+        const { error } = await state.sb.rpc('delete_license', { p_license_id: id });
+        if (error) failed++;
+      }
+      toast(failed ? `${ids.length - failed} terhapus, ${failed} gagal.` : `${ids.length} lisensi dihapus.`, failed ? 'warn' : 'ok');
+      await loadLicenses();
+    };
+
+    // Extend Modal
+    $('btnCloseExtend').onclick = () => closeModal('extendOverlay');
     $('extendDaysSelect').onchange = () => {
       const d = Number($('extendDaysSelect').value || 1);
-      $('extendCostInfo').textContent = isAdmin() ? 'Admin: Gratis' : `Biaya: ${getCreditCost(d)} kredit`;
+      $('extendCostInfo').textContent = isAdmin() ? 'Gratis untuk akun admin.' : `Biaya: ${getCreditCost(d)} kredit`;
     };
     $('extendForm').onsubmit = async (e) => {
       e.preventDefault();
@@ -1247,14 +1281,14 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       const extraDays = Number($('extendDaysSelect').value);
       const { error } = await state.sb.rpc('extend_key', { p_license_id: id, p_extra_days: extraDays });
       if (error) return toast(error.message, 'err');
-      $('extendOverlay').classList.remove('open');
+      closeModal('extendOverlay');
       toast(`Lisensi diperpanjang +${extraDays} hari.`);
-      await Promise.all([ensureProfile(), loadLicenses()]);
+      await Promise.all([ensureProfile(), loadLicenses(), isAdmin() ? loadLogs() : Promise.resolve()]);
     };
 
     // Top-Up
     $('creditPackGrid').addEventListener('click', (e) => {
-      const card = e.target.closest('.pack-card');
+      const card = e.target.closest('.option-card');
       if (!card) return;
       $('customCreditQty').value = card.dataset.qty;
       refreshTopupDisplay();
@@ -1274,10 +1308,10 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       const { error } = await state.sb.rpc('submit_topup', { p_credits: qty, p_transfer_note: note });
       $('btnSubmitTopup').disabled = false;
       if (error) {
-        setInlineMsg($('topupError'), `[ERR] ${error.message}`, 'err');
+        setInlineMsg($('topupError'), error.message, 'err');
         return toast(error.message, 'err');
       }
-      toast(`Permintaan ${qty} kredit (${formatRupiah(price)}) terkirim. Menunggu verifikasi admin.`);
+      toast(`Permintaan ${qty} kredit (${formatRupiah(price)}) terkirim.`);
       await loadMyTopups();
     };
 
@@ -1306,12 +1340,12 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       const isActive = $('appActive').checked;
 
       if (!name || !slug) {
-        setInlineMsg($('appFormMsg'), '[ERR] Nama dan slug aplikasi wajib diisi.', 'err');
+        setInlineMsg($('appFormMsg'), 'Nama dan slug aplikasi wajib diisi.', 'err');
         return;
       }
 
       $('btnSaveApp').disabled = true;
-      setInlineMsg($('appFormMsg'), '[*] Menyimpan ke public.apps...', 'ok');
+      setInlineMsg($('appFormMsg'), 'Menyimpan aplikasi...', '');
 
       try {
         const { data, error } = editId
@@ -1335,7 +1369,6 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
 
         if (error) throw error;
 
-        // Instant state update dari row JSON yang dikembalikan DB
         if (data && data.id) {
           const idx = state.apps.findIndex((a) => a.id === data.id);
           if (idx >= 0) state.apps[idx] = data;
@@ -1347,17 +1380,16 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
           renderApiSnippet();
         }
 
-        const msg = editId ? `Aplikasi "${name}" diperbarui.` : `Aplikasi "${name}" (${slug}) berhasil ditambahkan.`;
-        setInlineMsg($('appFormMsg'), `[OK] ${msg}`, 'ok');
+        const msg = editId ? `Aplikasi "${name}" berhasil diperbarui.` : `Aplikasi "${name}" berhasil ditambahkan.`;
+        setInlineMsg($('appFormMsg'), msg, 'ok');
         toast(msg, 'ok');
         resetAppForm();
 
-        // Verifikasi baca ulang langsung dari Supabase agar 100% sinkron
         await loadApps();
         if (isAdmin()) loadLogs();
       } catch (err) {
         console.error('saveApp error:', err);
-        setInlineMsg($('appFormMsg'), `[ERR] ${err.message}`, 'err');
+        setInlineMsg($('appFormMsg'), err.message, 'err');
         toast(err.message, 'err');
       } finally {
         $('btnSaveApp').disabled = false;
@@ -1385,8 +1417,8 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
         $('appVersion').value = app.version || '1.0.0';
         $('appDesc').value = app.description || '';
         $('appActive').checked = app.is_active !== false;
-        $('appFormTitle').textContent = `apps --edit ${app.slug}`;
-        $('btnSaveApp').textContent = '[>>] Update Aplikasi';
+        $('appFormTitle').textContent = `Edit Aplikasi`;
+        $('btnSaveApp').textContent = 'Simpan Perubahan';
         $('btnResetAppForm').hidden = false;
         state.slugTouched = true;
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1402,12 +1434,18 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
           p_is_active: nextActive
         });
         if (error) return toast(error.message, 'err');
-        toast(`"${app.name}" sekarang ${nextActive ? 'AKTIF' : 'NONAKTIF'}.`);
+        toast(`"${app.name}" sekarang ${nextActive ? 'aktif' : 'nonaktif'}.`);
         await loadApps();
       } else if (act === 'delete') {
-        if (!confirm(`Hapus aplikasi "${app.name}"? Lisensi lama tidak terhapus tapi app_id menjadi null.`)) return;
+        const ok = await openConfirmModal({
+          title: 'Hapus Aplikasi',
+          message: `Hapus "${app.name}"? Lisensi lama tidak ikut terhapus.`,
+          confirmText: 'Hapus Aplikasi'
+        });
+        if (!ok) return;
         const { error } = await state.sb.rpc('delete_app', { p_app_id: app.id });
         if (error) return toast(error.message, 'err');
+        if ($('editAppId').value === app.id) resetAppForm();
         toast(`Aplikasi "${app.name}" dihapus.`);
         await loadApps();
       }
@@ -1419,9 +1457,9 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       renderApiSnippet();
     };
     $('apiLangTabs').addEventListener('click', (e) => {
-      const btn = e.target.closest('.tab-btn');
+      const btn = e.target.closest('.pill-btn');
       if (!btn) return;
-      $('apiLangTabs').querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      $('apiLangTabs').querySelectorAll('.pill-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       state.activeLang = btn.dataset.lang;
       renderApiSnippet();
@@ -1434,7 +1472,7 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       const key = $('simKey').value.trim();
       const hwid = $('simHwid').value.trim() || null;
       if (!app) {
-        $('simOutput').textContent = JSON.stringify({ valid: false, message: 'Pilih aplikasi dulu.' }, null, 2);
+        $('simOutput').textContent = JSON.stringify({ valid: false, message: 'Pilih aplikasi terlebih dahulu.' }, null, 2);
         return;
       }
       $('simOutput').textContent = '// Menjalankan verify_app_license...';
@@ -1454,15 +1492,19 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       if (!btn) return;
       const { topupAct, id } = btn.dataset;
       if (topupAct === 'approve') {
-        const { error } = await state.sb.rpc('approve_topup', { p_request_id: id, p_admin_note: 'Approved' });
+        const { error } = await state.sb.rpc('approve_topup', { p_request_id: id, p_admin_note: 'Disetujui' });
         if (error) return toast(error.message, 'err');
         toast('Top-up disetujui, kredit member bertambah.');
       } else {
-        const reason = await openPromptModal({ title: 'reject-topup', label: 'alasan penolakan:', placeholder: 'bukti belum masuk' });
+        const reason = await openPromptModal({
+          title: 'Tolak Top-Up',
+          label: 'Alasan penolakan',
+          placeholder: 'Contoh: pembayaran belum diterima'
+        });
         if (reason === null) return;
         const { error } = await state.sb.rpc('reject_topup', { p_request_id: id, p_admin_note: reason });
         if (error) return toast(error.message, 'err');
-        toast('Top-up ditolak.');
+        toast('Permintaan top-up ditolak.');
       }
       await Promise.all([loadAdminTopups(), loadUsers(), ensureProfile(), loadLogs()]);
     });
@@ -1476,26 +1518,26 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       const { userAct, id, label, role, banned } = btn.dataset;
       if (userAct === 'credit') {
         $('creditUserId').value = id;
-        $('creditUserLabel').textContent = `Target: ${label}`;
+        $('creditUserLabel').textContent = `Pengguna: ${label}`;
         $('creditDelta').value = 10;
         $('creditReason').value = '';
-        $('creditOverlay').classList.add('open');
+        openModal('creditOverlay');
       } else if (userAct === 'role') {
         const nextRole = role === 'admin' ? 'member' : 'admin';
         const { error } = await state.sb.rpc('admin_update_user', { p_user_id: id, p_role: nextRole });
         if (error) return toast(error.message, 'err');
-        toast(`Role diubah menjadi ${nextRole}.`);
+        toast(`Role pengguna diubah menjadi ${nextRole}.`);
         await loadUsers();
       } else if (userAct === 'ban') {
         const nextBan = banned !== '1';
         const { error } = await state.sb.rpc('admin_update_user', { p_user_id: id, p_is_banned: nextBan });
         if (error) return toast(error.message, 'err');
-        toast(nextBan ? 'User diblokir.' : 'Blokir dicabut.');
+        toast(nextBan ? 'Pengguna diblokir.' : 'Blokir pengguna dicabut.');
         await loadUsers();
       }
     });
 
-    $('btnCloseCredit').onclick = () => $('creditOverlay').classList.remove('open');
+    $('btnCloseCredit').onclick = () => closeModal('creditOverlay');
     $('creditForm').onsubmit = async (e) => {
       e.preventDefault();
       const { error } = await state.sb.rpc('admin_adjust_credits', {
@@ -1504,8 +1546,8 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
         p_reason: $('creditReason').value.trim()
       });
       if (error) return toast(error.message, 'err');
-      $('creditOverlay').classList.remove('open');
-      toast('Kredit user diperbarui.');
+      closeModal('creditOverlay');
+      toast('Kredit pengguna diperbarui.');
       await Promise.all([loadUsers(), ensureProfile(), loadLogs()]);
     };
 
@@ -1553,13 +1595,13 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
       };
       const { error } = await state.sb.from('app_settings').upsert(payload);
       if (error) {
-        setInlineMsg($('settingsMsg'), `[ERR] ${error.message}`, 'err');
+        setInlineMsg($('settingsMsg'), error.message, 'err');
         return toast(error.message, 'err');
       }
       state.settings = payload;
       applySettingsUI();
-      setInlineMsg($('settingsMsg'), '[OK] Pengaturan global tersimpan.', 'ok');
-      toast('Settings disimpan.');
+      setInlineMsg($('settingsMsg'), 'Pengaturan global berhasil disimpan.', 'ok');
+      toast('Pengaturan disimpan.');
     };
 
     // ADMIN: LOGS
@@ -1581,25 +1623,33 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
     setInterval(tick, 1000);
   }
 
-  async function handleSession(session) {
+  async function handleSession(session, eventName = '') {
     state.session = session;
     if (!session) {
+      state.loadedUserId = null;
       state.profile = null;
       $('appShell').hidden = true;
       $('authView').hidden = false;
-      $('topbarStatus').textContent = 'OFFLINE';
+      $('topbarStatus').className = 'status-pill';
+      $('topbarStatus').textContent = 'Offline';
       return;
     }
 
+    // Hindari fetch ganda dari event TOKEN_REFRESHED / INITIAL_SESSION untuk user yang sama
+    if (eventName === 'TOKEN_REFRESHED' && state.loadedUserId === session.user.id) return;
+    if (eventName === 'INITIAL_SESSION' && state.loadedUserId === session.user.id) return;
+
+    state.loadedUserId = session.user.id;
     $('authView').hidden = true;
     $('appShell').hidden = false;
-    $('topbarStatus').className = 'badge ok';
-    $('topbarStatus').textContent = 'ONLINE';
+    $('topbarStatus').className = 'status-pill ok';
+    $('topbarStatus').textContent = 'Terhubung';
 
     try {
       await ensureProfile();
       await loadAllData();
     } catch (err) {
+      state.loadedUserId = null;
       toast(err.message || 'Gagal memuat sesi.', 'err');
     }
   }
@@ -1614,10 +1664,10 @@ Console.WriteLine(await resp.Content.ReadAsStringAsync());`,
     if (!state.sb) return;
 
     const { data } = await state.sb.auth.getSession();
-    await handleSession(data?.session || null);
+    await handleSession(data?.session || null, 'BOOT');
 
-    state.sb.auth.onAuthStateChange(async (_event, session) => {
-      await handleSession(session || null);
+    state.sb.auth.onAuthStateChange(async (event, session) => {
+      await handleSession(session || null, event);
     });
   }
 
